@@ -1,0 +1,1213 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Check-In Mobile Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: sticky iPhone frame (iOS CRM look) on the left; scenarios, simulation controls and admin config on the right. */
+:root{
+  --page:#E8ECF3; --bg:#F2F2F7; --surface:#FFFFFF; --ink:#101114; --muted:#6C6C74; --line:#E4E4EA;
+  --accent:#0A7AFF; --accent-ink:#FFFFFF; --accent-soft:#E3F0FF;
+  --ok:#2BAE52; --ok-bg:#E3F6E9; --warn:#B26A00; --warn-bg:#FFF1D6; --bad:#E0312B; --bad-bg:#FDE7E6;
+  --map-bg:#EAEFE6; --map-road:#FFFFFF; --map-road2:#DCE3D5; --bezel:#0B0D12;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --page:#0D1017; --bg:#000000; --surface:#1C1C1E; --ink:#F4F4F7; --muted:#9A9AA3; --line:#333338;
+  --accent:#2F8CFF; --accent-ink:#04101F; --accent-soft:#12273F;
+  --ok:#3DD16A; --ok-bg:#12301C; --warn:#F0B34A; --warn-bg:#35280F; --bad:#FF6A63; --bad-bg:#3A1A1B;
+  --map-bg:#1D2620; --map-road:#2C3A30; --map-road2:#243026; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --page:#0D1017; --bg:#000000; --surface:#1C1C1E; --ink:#F4F4F7; --muted:#9A9AA3; --line:#333338;
+  --accent:#2F8CFF; --accent-ink:#04101F; --accent-soft:#12273F;
+  --ok:#3DD16A; --ok-bg:#12301C; --warn:#F0B34A; --warn-bg:#35280F; --bad:#FF6A63; --bad-bg:#3A1A1B;
+  --map-bg:#1D2620; --map-road:#2C3A30; --map-road2:#243026; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--page);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.4;
+  padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{display:block}
+.wrap{display:grid;grid-template-columns:minmax(0,400px) minmax(0,600px);gap:32px;justify-content:center;align-items:start}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.phone-col{position:sticky;top:16px}
+@media (max-width:900px){.phone-col{position:static}}
+
+/* Phone */
+.phone{width:100%;max-width:400px;height:812px;margin:0 auto;background:var(--bezel);border-radius:56px;padding:11px;box-shadow:0 18px 50px rgba(10,16,32,.28)}
+@media (max-width:430px){.phone{height:760px;padding:8px;border-radius:44px}}
+.screen{position:relative;height:100%;border-radius:45px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;color:var(--ink)}
+@media (max-width:430px){.screen{border-radius:37px}}
+.sbar{height:50px;flex:none;background:var(--surface);display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 7px;font-weight:650;font-size:15px;position:relative}
+.sbar .isl{position:absolute;left:50%;top:10px;width:96px;height:26px;margin-left:-48px;background:#000;border-radius:14px}
+.sbar .l{display:flex;gap:5px;align-items:center;font-variant-numeric:tabular-nums}
+.sbar .ic{display:flex;gap:6px;align-items:center}
+.sbar.dk{background:transparent;color:#fff;position:absolute;left:0;right:0;top:0;z-index:2}
+.ibtn{background:none;border:0;color:var(--accent);padding:6px;border-radius:8px;display:grid;place-items:center}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;position:relative}
+.home{flex:none;height:22px;display:grid;place-items:center;background:var(--surface);border:0;width:100%;padding:0}
+.home i{display:block;width:126px;height:5px;border-radius:3px;background:var(--ink);opacity:.85}
+
+/* Nav / lists */
+.nav{flex:none;background:var(--surface);display:flex;align-items:center;gap:2px;padding:4px 10px 8px 6px;min-height:46px}
+.nav .sp{flex:1}
+.back{background:none;border:0;color:var(--accent);display:flex;align-items:center;font-size:17px;padding:6px 4px;gap:2px}
+.ltop{background:var(--surface);padding:0 16px 4px}
+.ltop .bar{display:flex;justify-content:flex-end;gap:14px;align-items:center;min-height:42px;color:var(--accent)}
+.ltop .bar .back{margin-right:auto;padding-left:0}
+.ltop h1{margin:2px 0 0;font-size:31px;letter-spacing:-.02em}
+.ltop .dd{color:var(--accent);font-size:17px;margin:6px 0 10px;display:flex;gap:6px;align-items:center}
+.pills{display:flex;gap:10px;padding-bottom:12px}
+.pl{border:1.5px solid var(--accent);color:var(--ink);background:var(--surface);border-radius:999px;padding:6px 13px;display:flex;gap:7px;align-items:center;font-size:15px}
+.pl svg{color:var(--muted)}
+.rows{background:var(--surface);border-top:1px solid var(--line)}
+.rw{display:flex;gap:12px;align-items:center;padding:12px 14px 12px 14px;border-bottom:1px solid var(--line);width:100%;text-align:left;background:var(--surface);border-left:0;border-right:0;border-top:0}
+.rw .body{flex:1;min-width:0}
+.rw .t{font-weight:650;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rw .ln{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:14.5px;margin-top:2px;min-width:0}
+.rw .ln span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rw .ln svg{flex:none}
+.av{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:650;font-size:16px;color:#fff}
+.cb{flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
+.stg{flex:none;width:46px;height:46px;border-radius:50%;background:var(--accent-soft);display:grid;place-items:center;color:var(--accent)}
+.tabbar{flex:none;background:var(--surface);border-top:1px solid var(--line);display:flex;padding:6px 0 0}
+.tb{flex:1;background:none;border:0;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;padding:2px 0 4px}
+.tb[aria-current="page"]{color:var(--accent)}
+.mr{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--surface);width:100%;border-left:0;border-right:0;border-top:0;text-align:left;font-size:16px}
+.mr small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+.mr .chev{margin-left:auto;color:var(--muted)}
+.mh{padding:14px 16px 6px;color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.ph{padding:36px 24px;text-align:center;color:var(--muted)}
+
+/* Record */
+.head{background:var(--surface);padding:6px 16px 0}
+.id{display:flex;gap:14px;align-items:center;padding-bottom:14px}
+.tile{flex:none;width:72px;height:72px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+.nm{font-weight:700;font-size:19px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.co{display:flex;gap:6px;align-items:center;color:var(--muted);margin-top:3px;font-size:15px}
+.stage{display:flex;gap:10px;padding:10px 0 14px}
+.stage .sel{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;font-size:15px}
+.stage .tb2{width:56px;border:1px solid var(--line);border-radius:12px;display:grid;place-items:center;background:var(--surface)}
+.sched{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:11px 0;color:var(--muted);font-size:15px}
+.sched b{color:var(--ink);font-weight:500;margin-left:10px}
+.bn{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:11px 0;font-size:16px;font-weight:650}
+.bn.ok{color:var(--ok)} .bn.bad{color:var(--bad)} .bn.mut{color:var(--muted);font-weight:500;font-size:14px}
+.acts{display:flex;border-top:1px solid var(--line);background:var(--surface);padding:10px 4px 8px}
+.act{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--accent);font-size:14.5px;padding:4px 0}
+.act span{color:var(--ink)}
+.act[disabled]{color:var(--line);cursor:default} .act[disabled] span{color:var(--muted);opacity:.55}
+.tabs{display:flex;background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tab{flex:1;background:none;border:0;padding:12px 4px 10px;color:var(--muted);font-size:15px;position:relative}
+.tab+.tab::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:1.5px;background:var(--line)}
+.tab[aria-selected="true"]{color:var(--accent);font-weight:600}
+.tab[aria-selected="true"]::after{content:"";position:absolute;left:25%;right:25%;bottom:0;height:3px;border-radius:2px;background:var(--accent)}
+.body-p{padding:14px 14px 90px}
+.cd{background:var(--surface);border-radius:16px;margin-bottom:14px;overflow:hidden}
+.cd h3{margin:0;padding:14px 14px 12px;font-size:16.5px;font-weight:650;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
+.cd h3 svg{color:var(--muted)} .cd h3 .sp{flex:1} .cd h3 .ac{color:var(--accent);display:flex;gap:14px}
+.cd .row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14.5px}
+.cd .row:last-child{border-bottom:0}
+.row .k{color:var(--muted)} .row .v{overflow-wrap:anywhere}
+.row .v.dim{color:var(--muted)}
+.sub{padding:10px 14px 4px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;font-weight:650}
+.nt{display:flex;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.nt:last-child{border-bottom:0}
+.nt .tt{font-size:15.5px;font-weight:500}
+.nt .mm{color:var(--muted);font-size:13px;margin-top:2px}
+.nt .av{width:40px;height:40px;font-size:13px}
+.file{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.file:last-child{border-bottom:0}
+.fi{flex:none;width:30px;height:30px;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:700}
+.jump{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);border:0;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:13px 30px;font-weight:650;font-size:16px;box-shadow:0 6px 18px rgba(10,122,255,.35);z-index:5}
+
+/* Sheet / overlays */
+.scrim{position:absolute;inset:0;background:rgba(8,12,22,.45);z-index:20;display:flex;align-items:flex-end}
+.scrim.mid{align-items:center}
+.sheet{width:100%;max-height:92%;background:var(--bg);border-radius:22px 22px 0 0;display:flex;flex-direction:column;animation:up .22s ease-out}
+.sheet .gr{width:38px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 0}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes down{from{transform:translateY(-24px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.sheet,.toast,.pn{animation:none}}
+.sheet-h{display:flex;align-items:center;gap:8px;padding:10px 16px 8px}
+.sheet-h h2{margin:0;font-size:18px;flex:1}
+.sheet-h .vn{font-size:13px;color:var(--muted);display:block;font-weight:400;margin-top:2px}
+.sheet-b{overflow-y:auto;padding:4px 16px 12px}
+.sheet-f{padding:8px 16px 18px;border-top:1px solid var(--line);background:var(--surface);border-radius:0}
+.map{border-radius:14px;overflow:hidden;margin-bottom:10px}
+.mapw{position:relative}
+.mapx{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:10px;border:0;background:var(--surface);color:var(--ink);display:grid;place-items:center;box-shadow:0 2px 8px rgba(8,12,22,.25)}
+.mfs{position:absolute;left:0;right:0;bottom:0;top:50px;z-index:30;background:var(--bg);display:flex;flex-direction:column}
+.mfs .mh{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--surface);border-bottom:1px solid var(--line)}
+.mfs .mh b{flex:1;text-align:center;font-size:17px}
+.mfs .mh button{border:0;background:none;color:var(--accent);font-size:16px;padding:6px;min-width:60px;text-align:left}
+.mfs .mb{flex:1;position:relative;overflow:hidden}
+.mfs .mb svg{width:100%;height:100%;display:block}
+.mfs .mf{padding:12px 16px 26px;background:var(--surface);border-top:1px solid var(--line)}
+.mfs .mf .dist{margin-bottom:8px}
+.mfs .mf small{color:var(--muted);font-size:12.5px}
+.map svg{width:100%;height:auto}
+.m-bg{fill:var(--map-bg)} .m-road{stroke:var(--map-road);fill:none;stroke-linecap:round} .m-road2{stroke:var(--map-road2);fill:none;stroke-linecap:round}
+.m-rad{fill:var(--accent);fill-opacity:.14;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 4}
+.m-lbl{font:600 11px var(--sans);fill:var(--ink)}
+.m-none{height:120px;display:grid;place-items:center;text-align:center;color:var(--muted);background:var(--surface);padding:12px}
+.dist{display:flex;gap:8px;align-items:center;font-size:13.5px;font-weight:600;border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.dist.in{background:var(--ok-bg);color:var(--ok)} .dist.far{background:var(--bad-bg);color:var(--bad)} .dist.na{background:var(--warn-bg);color:var(--warn)} .dist.inf{background:var(--accent-soft);color:var(--accent)}
+.banner{display:flex;gap:9px;align-items:flex-start;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-bottom:12px}
+.banner.bad{background:var(--bad-bg);color:var(--bad)} .banner.warn{background:var(--warn-bg);color:var(--warn)}
+.banner svg{flex:none;margin-top:1px} .banner b{display:block}
+.fld{margin-bottom:12px}
+.fld label,.fld .lb{display:block;font-size:13px;color:var(--muted);margin-bottom:5px;font-weight:550}
+.fld .req{color:var(--bad)}
+.fld input,.fld select,.fld textarea{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 12px;font-size:16px}
+.fld textarea{min-height:64px;resize:none}
+.fld.err input,.fld.err select,.fld.err textarea,.fld.err .seg{border-color:var(--bad)}
+.fld .em{color:var(--bad);font-size:12.5px;margin-top:4px}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--surface);padding:11px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.tline{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);margin:2px 0 12px;font-variant-numeric:tabular-nums}
+.tline b{color:var(--ink)}
+.btn{width:100%;border:0;border-radius:14px;padding:14px;font-weight:650;font-size:16.5px;background:var(--accent);color:var(--accent-ink)}
+.btn.sec2{background:var(--surface);color:var(--accent);border:1px solid var(--line)}
+.btn.danger{background:var(--bad);color:#fff}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn-row{display:flex;gap:10px}
+.block{text-align:center;padding:22px 8px 12px}
+.block .ico{width:54px;height:54px;border-radius:50%;background:var(--bad-bg);color:var(--bad);display:grid;place-items:center;margin:0 auto 12px}
+.block h3{margin:0 0 6px;font-size:17px} .block p{margin:0 0 14px;color:var(--muted)}
+.dlg{margin:auto 22px;background:var(--surface);border-radius:18px;padding:18px;width:calc(100% - 44px)}
+.dlg h3{margin:0 0 6px;font-size:17px} .dlg p{margin:0 0 14px;color:var(--muted)}
+.asheet{width:100%;padding:0 10px 14px}
+.asheet .g{background:var(--surface);border-radius:14px;overflow:hidden;margin-bottom:8px}
+.asheet .cap{padding:12px;text-align:center;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
+.asheet button{display:block;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:16px;font-size:18px;color:var(--accent)}
+.asheet .cap+button,.asheet .g>button:first-child{border-top:0}
+.asheet button.dg{color:var(--bad)}
+.settings{position:absolute;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}
+.settings .grp{background:var(--surface);margin:14px;border-radius:12px;overflow:hidden}
+.settings .r{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:0;border-top:1px solid var(--line);width:100%;background:none;text-align:left;font-size:16px}
+.settings .r:first-child{border-top:0}
+.settings .cap{margin:0 28px;color:var(--muted);font-size:12.5px}
+.sw{width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;border:0;padding:0;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked="true"]{background:var(--ok)} .sw[aria-checked="true"]::after{left:21px}
+.toast.tw{display:flex;gap:10px;align-items:center}.toast .twi{color:#F0B34A;display:grid;flex:none}
+.toast{position:absolute;left:16px;right:16px;bottom:96px;z-index:50;background:var(--ink);color:var(--surface);border-radius:14px;padding:11px 14px;font-weight:600;font-size:14px;animation:up .2s ease-out}
+
+/* Lock screen with push notification */
+.lock{position:absolute;inset:0;z-index:60;color:#fff;background:linear-gradient(165deg,#1B2B5B 0%,#3A2C6E 45%,#10182E 100%);display:flex;flex-direction:column;align-items:center}
+.lock .lk{margin-top:62px;opacity:.9}
+.lock .dt{margin-top:6px;font-size:18px;font-weight:600;opacity:.85}
+.lock .tm{font-size:84px;font-weight:300;letter-spacing:-.03em;line-height:1;margin-top:2px;font-variant-numeric:tabular-nums}
+.lock .stack{width:100%;padding:0 12px;margin-top:auto;margin-bottom:12px}
+.lock .stk-h{display:flex;justify-content:space-between;align-items:center;font-weight:650;font-size:15px;padding:0 6px 8px}
+.pn{display:flex;gap:10px;width:100%;text-align:left;border:0;color:#fff;background:rgba(255,255,255,.2);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-radius:22px;padding:12px 14px;animation:down .3s ease-out}
+.pn .ai{flex:none;width:38px;height:38px;border-radius:9px;background:#fff;color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:11px;letter-spacing:.02em}
+.pn .pb{min-width:0;flex:1}
+.pn .ph2{display:flex;justify-content:space-between;gap:8px;font-weight:650;font-size:15px}
+.pn .ph2 span:last-child{font-weight:400;opacity:.7;font-size:13px}
+.pn .pt{font-size:15px;margin-top:1px;font-weight:550}
+.pn .pm{font-size:14.5px;opacity:.88;margin-top:1px}
+.lock .tools{display:flex;justify-content:space-between;width:100%;padding:0 38px;margin-bottom:6px}
+.lock .tools i{width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.35);display:grid;place-items:center}
+.lock .hm{width:100%;background:none;border:0;padding:10px 0 8px;display:grid;place-items:center;color:#fff}
+.lock .hm i{display:block;width:126px;height:5px;border-radius:3px;background:#fff}
+.lock .hint2{font-size:12.5px;opacity:.7;margin-bottom:6px}
+
+/* Pills, swipe action, related lists, auto banner, lock actions */
+.pill{flex:none;font-size:11.5px;font-weight:650;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.p-none{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.p-in{background:var(--ok-bg);color:var(--ok)}
+.p-out{background:color-mix(in srgb,#0E9F9A 16%,var(--surface));color:color-mix(in srgb,#0E9F9A 78%,var(--ink))}
+.p-bad{background:var(--bad-bg);color:var(--bad)}
+.row .v.tap{cursor:pointer;color:var(--accent)}
+.cap2{padding:8px 14px 0;color:var(--muted);font-size:12.5px}
+.swr{position:relative;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.swr .rw{position:relative;z-index:1;transition:transform .2s;touch-action:pan-y}
+.swr.open .rw{transform:translateX(-96px)}
+.swr.drag .rw{transition:none}
+.swa{position:absolute;right:0;top:0;bottom:0;width:96px;display:flex}
+.swb{flex:1;border:0;background:var(--accent);color:var(--accent-ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:650;padding:4px}
+.swb small{font-size:10.5px;font-weight:500;opacity:.9}
+.swb[disabled]{background:var(--line);color:var(--muted);cursor:default}
+.rl{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.rl:last-child{border-bottom:0}
+.rlm{flex:1;min-width:0;background:none;border:0;text-align:left;padding:0;display:flex;flex-direction:column;gap:2px}
+.rlm b{font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rlm span{color:var(--muted);font-size:12.5px}
+.rlb{flex:none;border:1px solid var(--accent);color:var(--accent);background:var(--surface);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:650}
+.rlb[disabled]{border-color:var(--line);color:var(--muted);opacity:.7;cursor:default}
+.abn{position:absolute;left:10px;right:10px;top:54px;z-index:40;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:14px;padding:10px 8px 10px 12px;box-shadow:0 8px 24px rgba(8,12,22,.22);display:flex;gap:6px;align-items:center;animation:down .25s ease-out}
+.abn .abt{flex:1;min-width:0;display:flex;flex-direction:column;font-size:13px}
+.abn .abt b{font-size:14px} .abn .abt span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.abn button{background:none;border:0;color:var(--accent);font-weight:650;padding:6px;font-size:14px}
+.abn button.x{color:var(--muted);padding:4px}
+.pact{display:flex;gap:8px;margin-top:8px}
+.pact button{flex:1;border:0;border-radius:14px;padding:10px;font-weight:650;font-size:15px;background:rgba(255,255,255,.92);color:#0A5FD0}
+.pact button.sec{background:rgba(255,255,255,.2);color:#fff}
+.wico{width:44px;height:44px;border-radius:50%;background:var(--warn-bg);color:var(--warn);display:grid;place-items:center;margin-bottom:10px}
+.pact.col{flex-direction:column}
+.pact.col button{padding:9px;font-size:14px}
+.sw[disabled]{opacity:.4;cursor:not-allowed}
+.row{align-items:flex-start}
+.row .v small.sub{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.navb{flex:none;border:0;background:none;color:var(--accent);padding:2px 0 2px 10px;display:grid;place-items:center}
+.toast.ta{display:flex;gap:10px;align-items:center}.toast.ta span:not(.twi){flex:1}
+.tact{flex:none;border:0;background:none;color:#8CC4FF;font-weight:700;font-size:14px;padding:2px 4px}
+.pm{background:var(--surface);cursor:pointer}
+.mcard{background:var(--surface);padding:12px 16px;border-bottom:1px solid var(--line)}
+.mct{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:16px}
+.mcs{color:var(--muted);font-size:13px;margin-top:3px}
+.mcbr{display:flex;gap:8px;margin-top:10px}
+.mcb{flex:1;border:0;border-radius:10px;padding:9px;font-weight:650;font-size:14px;background:var(--accent);color:var(--accent-ink)}
+.mcb.sec{background:var(--surface);color:var(--accent);border:1px solid var(--line)}
+.mcb.off{background:var(--line);color:var(--muted)}
+.mlist{background:var(--surface)}
+.mrow{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:10px 16px;text-align:left}
+.mrow.on{background:var(--accent-soft)}
+.mn{flex:none;width:24px;height:24px;border-radius:50%;color:#fff;font-size:12px;font-weight:650;display:grid;place-items:center}
+.mt{flex:1;min-width:0;display:flex;flex-direction:column}.mt small{color:var(--muted);font-size:12.5px}
+.btn-col{display:flex;flex-direction:column;gap:8px}
+.edit .fld{margin-bottom:12px}
+.mtag{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--bad);color:var(--bad);border-radius:6px;padding:1px 8px;font-size:13px;margin-bottom:3px}
+.sic{display:grid;place-items:center;font-style:normal}
+.act.off{color:var(--line)} .act.off span{color:var(--muted);opacity:.55}
+.swb.off{background:var(--line);color:var(--muted)}
+.rlb.off{border-color:var(--line);color:var(--muted);opacity:.7}
+.reqc{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13px}
+.reqc[hidden]{display:none}
+.rcb{display:flex;gap:8px}
+.rcb button{border:1px solid currentColor;background:none;color:inherit;border-radius:8px;padding:5px 10px;font-weight:600}
+.rcb button.pri{background:var(--warn);color:var(--surface);border-color:var(--warn)}
+
+/* Control panel */
+.panel{display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel .intro{margin:0 0 4px;color:var(--muted);max-width:60ch}
+.panel h1{margin:0 0 4px;font-size:22px;letter-spacing:-.01em}
+details.cp{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+details.cp>summary{list-style:none;padding:12px 14px;font-weight:650;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+details.cp>summary::-webkit-details-marker{display:none}
+details.cp>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-right:4px;transition:transform .15s}
+details.cp[open]>summary::after{transform:rotate(-135deg)}
+.cp-b{padding:0 14px 14px;display:flex;flex-direction:column;gap:12px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pbtn{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;text-align:left;font-size:13px;font-weight:550}
+.pbtn small{display:block;color:var(--muted);font-weight:400;font-size:11.5px}
+.pbtn:hover{border-color:var(--accent)}
+.ctl{display:flex;flex-direction:column;gap:6px}
+.ctl .lab{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:600}
+.ctl .lab span:last-child{font-family:var(--mono);font-weight:500;color:var(--accent)}
+.ctl input[type=range]{width:100%;accent-color:var(--accent)}
+.ctl select,.ctl input[type=number]{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 9px;max-width:100%}
+.qb{display:flex;gap:6px;flex-wrap:wrap}
+.qb button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 9px;font-size:12.5px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tg{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;font-weight:600}
+.ftab{width:100%;border-collapse:collapse;font-size:13px}
+.ftab th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;padding:4px 6px}
+.ftab td{padding:6px;border-top:1px solid var(--line)}
+.ftab td:not(:first-child),.ftab th:not(:first-child){text-align:center;width:64px}
+.ftab input{accent-color:var(--accent)}
+.mt td:last-child{color:var(--muted)}
+.logl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.logl li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;border-left:3px solid var(--line);padding-left:8px}
+.logl li.ok{border-color:var(--ok)} .logl li.err{border-color:var(--bad)} .logl li.info{border-color:var(--accent)}
+.logl time{font-family:var(--mono);color:var(--muted)}
+.note{color:var(--muted);font-size:12.5px;margin:0}
+</style>
+
+<div class="wrap">
+  <div class="phone-col">
+    <div class="phone" role="group" aria-label="Mobile app prototype"><div class="screen" id="screen"></div></div>
+  </div>
+
+  <aside class="panel">
+    <div>
+      <h1>Check-In / Check-Out, mobile</h1>
+      <p class="intro">Single-user flow across Leads, Contacts, Deals, Meetings and three custom modules. Use a scenario or move the clock, location, permission and network yourself. The phone reacts live, and push notifications arrive on the lock screen.</p>
+    </div>
+
+    <details class="cp" open>
+      <summary>Scenarios</summary>
+      <div class="cp-b">
+        <div class="pgrid" id="presets"></div>
+        <p class="note">Each scenario resets the data, sets the controls and opens the record on the phone.</p>
+      </div>
+    </details>
+
+    <details class="cp" open>
+      <summary>Phone, time and location</summary>
+      <div class="cp-b">
+        <div class="ctl"><label class="lab" for="selRec"><span>Record in focus</span><span id="modeTag"></span></label>
+          <select id="selRec"></select></div>
+        <div class="ctl"><div class="lab"><label for="tm">Time of day</label><span id="tmv"></span></div>
+          <input type="range" id="tm" min="420" max="1200" step="5">
+          <div class="qb" id="tq"></div></div>
+        <div class="ctl"><div class="lab"><label for="dist">Distance to the record's address</label><span id="distv"></span></div>
+          <input type="range" id="dist" min="0" max="3000" step="10">
+          <div class="qb" id="dq"></div></div>
+        <div class="two">
+          <div class="ctl"><label class="lab" for="perm"><span>Location permission</span></label>
+            <select id="perm"><option value="granted">Allowed</option><option value="denied">Denied</option><option value="gps">Location services off</option><option value="approx">Android: precise location off</option></select></div>
+          <div class="ctl"><label class="lab" for="addr"><span>Record address</span></label>
+            <select id="addr"><option value="1">Present</option><option value="0">Empty or can't be located</option></select></div>
+        </div>
+        <div class="tg"><span id="netl">Network: online</span><button class="sw" id="net" role="switch" aria-checked="true" aria-labelledby="netl"></button></div>
+      </div>
+    </details>
+
+    <details class="cp">
+      <summary>Admin configuration</summary>
+      <div class="cp-b">
+        <div class="two">
+          <div class="ctl"><label class="lab" for="radius"><span>Check-in radius</span></label>
+            <select id="radius"><option value="100">Strict, 100 m</option><option value="500">Moderate, 500 m</option><option value="1000">Relaxed, 1000 m</option><option value="custom">Custom</option></select>
+            <input type="number" id="radc" min="50" max="5000" step="10" aria-label="Custom radius in metres" hidden></div>
+          <div class="ctl"><label class="lab" for="early"><span>Check-in opens before start</span></label>
+            <select id="early"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">60 minutes</option><option value="120">120 minutes</option></select></div>
+          <div class="ctl"><label class="lab" for="after"><span>Check-out open after end</span></label>
+            <select id="after"><option value="0">Not extended</option><option value="30">30 minutes</option><option value="60">60 minutes</option><option value="120">120 minutes</option></select></div>
+        </div>
+        <div class="tg"><span id="aeL">Allow check-in when the address is empty</span><button class="sw" id="allowE" role="switch" aria-checked="false" aria-labelledby="aeL"></button></div>
+        <div class="tg"><span id="ppL">Mobile push notifications (enabled in the Web settings)</span><button class="sw" id="pops" role="switch" aria-checked="true" aria-labelledby="ppL"></button></div>
+        <div class="tg"><span id="coL">Check-out enabled for the layout</span><button class="sw" id="coOn" role="switch" aria-checked="true" aria-labelledby="coL"></button></div>
+        <div class="tg"><span id="aiL">Check users in automatically</span><button class="sw" id="autoIn" role="switch" aria-checked="false" aria-labelledby="aiL"></button></div>
+        <p class="note" id="aiN"></p>
+        <div class="tg"><span id="aoL">Check users out automatically</span><button class="sw" id="autoOut" role="switch" aria-checked="false" aria-labelledby="aoL"></button></div>
+        <p class="note" id="aoN"></p>
+        <div class="reqc" id="reqConf" hidden></div>
+        <table class="ftab" id="ftab"></table>
+        <table class="ftab mt" id="mtab"></table>
+      </div>
+    </details>
+
+    <details class="cp" open>
+      <summary>Event log</summary>
+      <div class="cp-b"><ul class="logl" id="log"></ul></div>
+    </details>
+  </aside>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)};
+var esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+var fmt=function(m){m=Math.round(m);var h=Math.floor(m/60),mm=m%60,ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+String(mm).padStart(2,"0")+" "+ap};
+var fdist=function(d){return d<1000?Math.round(d)+" m":(d/1000).toFixed(1)+" km"};
+var fdur=function(m){var h=Math.floor(m/60),r=m%60;return (h?h+" h ":"")+r+" min"};
+var PURPOSES=["Product demo","Onboarding","Escalation","Renewal","Follow-up"];
+var CI=[{k:"odo",l:"Odometer Reading (km)",t:"num"},{k:"purpose",l:"Visit Purpose",t:"sel"},{k:"note",l:"Check-In Note",t:"txt"}];
+var CO=[{k:"obj",l:"Objective Met",t:"seg"},{k:"odo",l:"Odometer Reading (km)",t:"num"},{k:"note",l:"Check-Out Note",t:"txt"}];
+
+/* mode: tl = time + location, l = location only, t = time only */
+var MODS={
+ leads:{name:"Leads",one:"Lead",mode:"l",tab:"leads"},
+ contacts:{name:"Contacts",one:"Contact",mode:"l",tab:"contacts"},
+ deals:{name:"Deals",one:"Deal",mode:"tl",tab:"more"},
+ meetings:{name:"Meetings",one:"Meeting",mode:"tl",tab:"more"},
+ visits:{name:"Customer Visits",one:"Customer Visit",mode:"tl",tab:"more",custom:true},
+ collect:{name:"Collection Visits",one:"Collection Visit",mode:"l",tab:"more",custom:true},
+ train:{name:"Training Sessions",one:"Training Session",mode:"t",tab:"more",custom:true}
+};
+var MODE_L={tl:"Time + location",l:"Location only",t:"Time only"};
+var hasTime=function(m){return MODS[m].mode!=="l"};
+var hasLoc=function(m){return MODS[m].mode!=="t"};
+
+function seed(){var R=[];
+ function add(o){R.push(Object.assign({addrOk:true,dist:3000,ci:null,co:null},o))}
+ add({id:"l1",m:"leads",title:"Olivia Sanders",comp:"NexaTech Corp",email:"olivia.sanders@nexatech.com",src:"X (Twitter)",phone:"+91 98765 43210",addr:"14 Cathedral Rd, Gopalapuram, Chennai",dist:240});
+ add({id:"l2",m:"leads",title:"Christopher Maclead (Sample)",comp:"Rangoni Of Florence",email:"christopher-maclead@noemail.invalid",src:"Cold Call",phone:"+91 98400 11223",addr:"22 Anna Nagar 2nd Ave, Chennai"});
+ add({id:"l3",m:"leads",title:"Carissa Kidman (Sample)",comp:"Oh My Goodknits Inc",email:"carissa-kidman@noemail.invalid",src:"Advertisement",phone:"+91 98410 55667",addr:"9 Velachery Main Rd, Chennai",dist:60,ci:{t:790,d:60,odo:"",purpose:"Follow-up",note:""}});
+ add({id:"l4",m:"leads",title:"James Merced (Sample)",comp:"Kwik Kopy Printing",email:"james-merced@noemail.invalid",src:"Web Download",phone:"+91 98420 90011",addr:"31 Mount Rd, Guindy, Chennai",ci:{t:700,d:90,odo:"",purpose:"Follow-up",note:""},co2:null,coRec:{t:730,d:75,obj:"Yes",odo:"",note:"Shared the brochure."}});
+ add({id:"l5",m:"leads",title:"Tresa Sweely (Sample)",comp:"Morlong Associates",email:"tresa-sweely@noemail.invalid",src:"Partner",phone:"+91 98430 22110",addr:"5 ECR Rd, Thiruvanmiyur, Chennai"});
+ add({id:"c1",m:"contacts",title:"Chris evans Jr",comp:"Greenlight Solutions",email:"chris.evans@greenlight.example",phone:"+91 98765 11122",addr:"7 Poonamallee High Rd, Chennai",dist:310});
+ add({id:"c2",m:"contacts",title:"Sage Wieser (Sample)",comp:"Truhlar And Truhlar (Sample)",email:"sage-wieser@noemail.invalid",phone:"+91 98450 33445",addr:"18 Nungambakkam High Rd, Chennai"});
+ add({id:"c3",m:"contacts",title:"Rajan Kumar",comp:"Acme Industries",email:"rajan.kumar@acme.example",phone:"+91 98460 77889",addr:"12 Industrial Area, Ambattur, Chennai"});
+ add({id:"d1",m:"deals",title:"Benton",amt:"$ 250,000.00",stage:"Qualification",close:"Jun 3, 2025",owner:"Ethan Caldwell",acct:"Benton Group",start:870,end:930,addr:"88 OMR, Sholinganallur, Chennai",dist:240});
+ add({id:"d2",m:"deals",title:"VJ HAZARE TROPHY JUICE",amt:"-",stage:"Qualification",close:"Dec 31, 2025",owner:"Ethan Caldwell",acct:"VJ Hazare Juice",start:1000,end:1060,addr:"3 Mount Poonamallee Rd, Porur, Chennai"});
+ add({id:"d3",m:"deals",title:"WorkflowPro Deployment – CloudSync Analytics",amt:"$ 42,000.00",stage:"Qualification",close:"Jun 19, 2025",owner:"Ethan Caldwell",acct:"CloudSync Analytics",start:780,end:840,addr:"41 Taramani Rd, Chennai",dist:70,ci:{t:778,d:70,odo:"",purpose:"Follow-up",note:""}});
+ add({id:"d4",m:"deals",title:"King",amt:"$ 60,000.00",stage:"Qualification",close:"Jun 5, 2025",owner:"Ethan Caldwell",acct:"King Industries",start:600,end:660,addr:"2 Race Course Rd, Guindy, Chennai",ci:{t:598,d:60,odo:"",purpose:"Follow-up",note:""},coRec:{t:665,d:55,obj:"Yes",odo:"",note:"Terms agreed."}});
+ add({id:"m1",m:"meetings",title:"Heli",owner:"Ethan Caldwell",acct:"Greenlight Solutions",start:840,end:870,addr:"Vallancherry, Chengalpattu, Tamil Nadu",dist:240});
+ add({id:"m2",m:"meetings",title:"Demo Call Review",owner:"Ethan Caldwell",acct:"Initech Systems",start:660,end:690,addr:"45 ECR Rd, Thiruvanmiyur, Chennai"});
+ add({id:"m3",m:"meetings",title:"Weekly Sync",owner:"Ethan Caldwell",acct:"Globex Corp",start:1020,end:1050,addr:"89 Mount Rd, Guindy, Chennai"});
+ add({id:"v1",m:"visits",title:"Acme Industries — Quarterly Review",owner:"Vignesh R",acct:"Acme Industries",start:855,end:915,addr:"12 Industrial Area, Ambattur, Chennai",dist:180});
+ add({id:"v2",m:"visits",title:"Initech Systems — Product Demo",owner:"Vignesh R",acct:"Initech Systems",start:600,end:660,addr:"45 ECR Rd, Thiruvanmiyur, Chennai"});
+ add({id:"v3",m:"visits",title:"Soylent Foods — Onboarding",owner:"Vignesh R",acct:"Soylent Foods",start:780,end:870,addr:"23 Anna Salai, Teynampet, Chennai",dist:60,ci:{t:778,d:60,odo:"142",purpose:"Onboarding",note:""}});
+ add({id:"v4",m:"visits",title:"Globex Corp — Escalation Visit",owner:"Vignesh R",acct:"Globex Corp",start:990,end:1050,addr:"89 Mount Rd, Guindy, Chennai"});
+ add({id:"k1",m:"collect",title:"Documents — Umbrella Retail",owner:"Vignesh R",acct:"Umbrella Retail",addr:"67 Tambaram Main Rd, Chennai",dist:120});
+ add({id:"k2",m:"collect",title:"Dues — Soylent Foods",owner:"Vignesh R",acct:"Soylent Foods",addr:"23 Anna Salai, Teynampet, Chennai",dist:60,ci:{t:800,d:60,odo:"",purpose:"Follow-up",note:""}});
+ add({id:"t1",m:"train",title:"Advanced Selling — Cohort 12",owner:"Vignesh R",acct:"Acme Industries",start:840,end:930,addr:"Training Hall, Ambattur, Chennai",dist:90});
+ R.forEach(function(r){if(r.coRec){r.co=r.coRec;delete r.coRec}delete r.co2;});
+ return R}
+function cfg0(){return {radius:500,early:60,after:60,allowEmpty:false,popups:true,coOn:true,autoIn:false,autoOut:false,
+  ci:{odo:{on:true,req:false},purpose:{on:true,req:true},note:{on:true,req:false}},
+  co:{obj:{on:true,req:true},odo:{on:true,req:false},note:{on:true,req:false}}};}
+function ui0(){return {mapFull:false,mapsApp:null,mapSel:null,edit:null,toastAct:null,warn:null,view:"list",mod:"leads",rec:null,rtab:"overview",sheet:null,sheetRec:null,swipe:null,autoBanner:null,toast:null,lock:null,dialog:null,menu:false,settings:false,form:{},ferr:{},err:null}}
+var S={now:810,sel:"m1",net:true,perm:"granted",cfg:cfg0(),recs:seed(),log:[],ui:ui0()};
+
+var byId=function(id){return S.recs.filter(function(v){return v.id===id})[0]};
+var cur=function(){return byId(S.sel)};
+/* One window bounds check-in and check-out: it opens before the start and closes after the end (PRD 3.3) */
+function closeAt(r){return r.end+S.cfg.after}
+function status(r){
+  if(r.noCi) return "off";
+  if(r.co) return "out";
+  if(r.ci) return hasTime(r.m)&&S.cfg.coOn&&S.now>closeAt(r)?"missout":"in";
+  if(r.late) return "late";
+  if(!hasTime(r.m)) return "elig";
+  if(S.now>closeAt(r)) return "missin";
+  if(S.now>=r.start-S.cfg.early) return "elig";
+  return "none";
+}
+function hint(r){
+  var s=status(r),t=hasTime(r.m);
+  if(s==="none") return {t:"Check-in opens at "+fmt(r.start-S.cfg.early),c:"mut"};
+  if(s==="elig") return t?{t:"Check-in open until "+fmt(closeAt(r)),c:"mut"}:null;
+  if(s==="missin") return {t:"Missed check-in · window closed at "+fmt(closeAt(r)),c:"bad"};
+  if(s==="missout") return {t:"Missed check-out · window closed at "+fmt(closeAt(r)),c:"bad"};
+  if(s==="in") return t&&S.cfg.coOn?{t:"Check out by "+fmt(closeAt(r)),c:"mut"}:null;
+  return null;
+}
+/* The Check in / Check out slot keeps its place. Only eligible users see it; completed and missed states are greyed and explain themselves when tapped. */
+function slotInfo(r){
+  var s=status(r);
+  if(s==="off")return null;
+  if(s==="late")return {act:"slot-quiet",label:"Check in",off:true,ic:"pin"};
+  if(s==="elig")return {act:"ci",label:"Check in",off:false,ic:"pin"};
+  if(s==="none")return {act:"early",label:"Check in",off:true,ic:"pin"};
+  if(s==="in"){
+    if(!S.cfg.coOn)return {act:"slot-info",label:"Checked-in",off:true,ic:"calok",col:"var(--ok)"};
+    if(coOpen(r))return {act:"co",label:"Check out",off:false,ic:"pin"};
+    return {act:"early-out",label:"Check out",off:true,ic:"pin"};
+  }
+  if(s==="out")return {act:"slot-info",label:"Checked-out",off:true,ic:"calok",col:"#0E9F9A"};
+  if(s==="missin")return {act:"slot-info",label:"Check in",off:true,ic:"warn",col:"var(--bad)"};
+  return {act:"slot-info",label:"Check out",off:true,ic:"warn",col:"var(--bad)"};
+}
+function slotIco(si,n){return si.col?'<i class="sic" style="color:'+si.col+'">'+ico(si.ic,n)+'</i>':ico(si.ic,n)}
+function slotMsg(r){
+  var s=status(r);
+  if(s==="in")return {t:"You checked in at "+fmt(r.ci.t),w:false};
+  if(s==="out")return {t:"You checked in at "+fmt(r.ci.t)+" and checked out at "+fmt(r.co.t),w:false};
+  if(s==="missin")return {t:"The check-in window closed at "+fmt(closeAt(r)),w:true};
+  if(s==="missout")return {t:"You checked in at "+fmt(r.ci.t)+". The check-out window closed at "+fmt(closeAt(r)),w:true};
+  return {t:"Not available",w:true};
+}
+/* maps a slot action to the click action used on each surface */
+function slotAct(info,surface){
+  if(info.act==="ci")return surface==="rec"?"ci-open":surface==="row"?"row-ci":"rel-ci";
+  if(info.act==="co")return surface==="rec"?"co-open":surface==="row"?"row-co":"rel-co";
+  return info.act;
+}
+function revKind(r){return r.co?"out":(r.ci?"in":null)}
+function canRevert(r){return !!revKind(r)&&(!hasTime(r.m)||S.now<=closeAt(r))}
+function within(r){return hasLoc(r.m)&&r.addrOk&&r.dist<=S.cfg.radius}
+/* Check-out is validated too: it opens the same early offset before the check-out field's time (End Time) as check-in does before Start Time */
+function coOpensAt(r){return r.end-S.cfg.early}
+function coOpen(r){return !hasTime(r.m)||S.now>=coOpensAt(r)}
+function log(msg,kind){S.log.unshift({t:fmt(S.now),m:msg,k:kind||"info"});S.log=S.log.slice(0,9)}
+var plural=function(n,w){return n+" "+w+(n===1?"":"s")};
+/* Comparative readings (PRD 3.7): "On time" only at exactly zero minutes; whole metres below 1000, one decimal above */
+function cmpTime(t,ref){
+  var d=Math.round(t-ref);if(d===0)return "On time";
+  var a=Math.abs(d),h=Math.floor(a/60),m=a%60,s=[];
+  if(h)s.push(plural(h,"hour"));if(m)s.push(plural(m,"minute"));
+  return s.join(" ")+(d<0?" before":" after");
+}
+function cmpDist(d){d=Math.round(d);return d<1000?plural(d,"meter")+" away":(d/1000).toFixed(1)+" km away"}
+function durP(m){m=Math.max(0,Math.round(m));var h=Math.floor(m/60),r=m%60,s=[];if(h)s.push(h+(h===1?" Hour":" Hours"));if(r||!h)s.push(r+(r===1?" Minute":" Minutes"));return s.join(" ")}
+var LABEL={out:"Checked Out",in:"Checked In",missout:"Missed Check-Out",missin:"Missed Check-In",elig:"Not Checked In",none:"Not Checked In",late:"Not Checked In",off:"—"};
+var PCLS={out:"p-out",in:"p-in",missout:"p-bad",missin:"p-bad",elig:"p-none",none:"p-none",late:"p-none",off:"p-none"};
+function reqNames(k){return (k==="ci"?CI:CO).filter(function(f){var c=S.cfg[k][f.k];return c.on&&c.req}).map(function(f){return f.l})}
+
+/* ---------- icons ---------- */
+var P={
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.500 7.500l8.500 6 8.500-6"/>',
+ pin:'<path d="M12 20.500s6.500-5.500 6.500-10.800a6.500 6.500 0 0 0-13 0C5.500 15 12 20.500 12 20.500z"/><circle cx="12" cy="9.700" r="2.300"/><path d="M8 22.500h8" opacity=".0"/>',
+ phone:'<path d="M5.500 4h3.300l1.800 4.500-2.200 1.400a11 11 0 0 0 5.100 5.100l1.400-2.200L19.400 14.600v3.300a2 2 0 0 1-2.200 2A15.500 15.500 0 0 1 3.500 6.200 2 2 0 0 1 5.500 4z"/>',
+ convert:'<circle cx="12" cy="9" r="3"/><path d="M6 19c.5-3 3-4.800 6-4.800s5.500 1.800 6 4.800"/><path d="M4 8.500a8.500 8.500 0 0 1 14.500-3M20 15.500a8.500 8.500 0 0 1-14.500 3"/>',
+ map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
+ clone:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/>',
+ bld:'<rect x="5" y="3" width="10" height="18" rx="1"/><path d="M15 9h4v12h-4M8.500 7h3M8.500 11h3M8.500 15h3"/>',
+ cam:'<path d="M4 8h3l1.500-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
+ search:'<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ sort:'<path d="M4 7h16M7 12h10M10 17h4"/>',
+ dots:'<circle cx="12" cy="12" r="9"/><circle cx="8" cy="12" r=".9" fill="currentColor"/><circle cx="12" cy="12" r=".9" fill="currentColor"/><circle cx="16" cy="12" r=".9" fill="currentColor"/>',
+ pen:'<path d="M4 20l1-4L16.500 4.500a2 2 0 0 1 3 3L8 19l-4 1z"/>',
+ cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+ calok:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/>',
+ money:'<rect x="3" y="7" width="15" height="10" rx="2"/><circle cx="10.500" cy="12" r="2"/><path d="M21 9v8H8"/>',
+ chev:'<path d="M6 9l6 6 6-6"/>', chevr:'<path d="M9 6l6 6-6 6"/>',
+ home:'<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>',
+ target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.500"/><path d="M20 4l-6 6"/>',
+ card:'<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="2.500"/><path d="M8 16c.7-2 2.300-2.800 4-2.800s3.300.8 4 2.800"/>',
+ bellx:'<path d="M6 17h12l-1.500-2v-4a4.500 4.500 0 0 0-9 0v4L6 17zM10 20h4M4 4l16 16"/>',
+ note:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h5"/>',
+ clip:'<path d="M20 11l-8 8a5 5 0 0 1-7-7l8-8a3.500 3.500 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7"/>',
+ person:'<circle cx="12" cy="8" r="3.500"/><path d="M5 20c.8-3.500 3.500-5.500 7-5.500s6.200 2 7 5.500"/>',
+ src:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.500"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+ stage:'<circle cx="12" cy="12" r="9"/><path d="M12 12V4.500a7.500 7.500 0 0 1 6.400 3.600z" fill="currentColor"/>',
+ flow:'<rect x="3" y="4" width="6" height="5" rx="1.200"/><rect x="14" y="10" width="7" height="5" rx="1.200"/><rect x="14" y="17" width="7" height="4" rx="1.200"/><path d="M6 9v9h8M6 12.500h8"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ expand:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+ warn:'<path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18v.5"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ off:'<path d="M12 22s7-6.200 7-12a7 7 0 0 0-11.500-5.400M5 10c0 3 1.800 6 4 8.400"/><path d="M3 3l18 18"/>',
+ up:'<path d="M7 11v9H4v-9h3zM7 11l4-7c2 0 3 1 2.500 3L13 10h6a2 2 0 0 1 2 2.300l-1 6A2 2 0 0 1 18 20H7"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ flash:'<path d="M8 3h8l-1 6 2 2v10H7V11l2-2-1-6z"/>'
+};
+function ico(n,s,fill){s=s||20;return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="'+(fill||"none")+'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[n]+'</svg>'}
+
+/* ---------- map ---------- */
+function mapSVG(dist,R){
+  var cx=170,cy=78,r=42,p=dist<=R?dist/R*r:r+Math.min((dist-R)/R*26,70);
+  var ux=cx-Math.cos(.4)*p,uy=cy+Math.sin(.4)*p;
+  return '<svg viewBox="0 0 340 156" role="img" aria-label="Map showing your position relative to the address">'+
+   '<rect class="m-bg" width="340" height="156"/><path class="m-road" stroke-width="10" d="M0 40L340 62M0 118L340 100M90 0L120 156M236 0L214 156"/>'+
+   '<path class="m-road2" stroke-width="4" d="M0 80L340 82M170 0L172 156M0 12L340 20"/>'+
+   '<circle class="m-rad" cx="'+cx+'" cy="'+cy+'" r="'+r+'"/>'+
+   '<path d="M'+cx+' '+(cy+10)+'c0 0-9-8-9-15a9 9 0 1 1 18 0c0 7-9 15-9 15z" fill="var(--bad)"/><circle cx="'+cx+'" cy="'+(cy-5)+'" r="3.200" fill="#fff"/>'+
+   '<circle cx="'+ux.toFixed(1)+'" cy="'+uy.toFixed(1)+'" r="7" fill="var(--accent)" stroke="#fff" stroke-width="3"/>'+
+   '<text class="m-lbl" x="'+(ux+11).toFixed(1)+'" y="'+(uy+4).toFixed(1)+'">You</text>'+
+   '<text class="m-lbl" x="'+(cx+r+6)+'" y="'+(cy-r+6)+'" style="fill:var(--accent)">'+fdist(R)+' radius</text></svg>';
+}
+
+/* Full-screen map opened from the check-in / check-out sheet: tall version of the same map, with the distance and the radius */
+function bigMapSVG(dist,R){
+  var W=340,Hh=560,cx=170,cy=250,r=100,p=dist<=R?dist/R*r:r+Math.min((dist-R)/R*60,150);
+  var ux=cx-Math.cos(.4)*p,uy=cy+Math.sin(.4)*p;
+  return '<svg viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Full-screen map showing your position relative to the address">'+
+   '<rect class="m-bg" width="'+W+'" height="'+Hh+'"/><path class="m-road" stroke-width="14" d="M0 120L340 170M0 380L340 330M90 0L130 560M250 0L210 560"/>'+
+   '<path class="m-road2" stroke-width="6" d="M0 250L340 256M170 0L174 560M0 40L340 60M0 480L340 500"/>'+
+   '<circle class="m-rad" cx="'+cx+'" cy="'+cy+'" r="'+r+'"/>'+
+   '<path d="M'+cx+' '+(cy+16)+'c0 0-14-12-14-23a14 14 0 1 1 28 0c0 11-14 23-14 23z" fill="var(--bad)"/><circle cx="'+cx+'" cy="'+(cy-7)+'" r="5" fill="#fff"/>'+
+   '<circle cx="'+ux.toFixed(1)+'" cy="'+uy.toFixed(1)+'" r="10" fill="var(--accent)" stroke="#fff" stroke-width="4"/>'+
+   '<text class="m-lbl" x="'+(ux+15).toFixed(1)+'" y="'+(uy+5).toFixed(1)+'" style="font-size:14px">You</text>'+
+   '<text class="m-lbl" x="'+(cx+r+8)+'" y="'+(cy-r+10)+'" style="fill:var(--accent);font-size:13px">'+fdist(R)+' radius</text></svg>';
+}
+function mapFullHTML(){
+  if(!S.ui.mapFull)return "";
+  var r=byId(S.ui.sheetRec||S.ui.rec),R=S.cfg.radius,inR=within(r),kind=S.ui.sheet==="out"?"Check-out":"Check-in";
+  return '<div class="mfs" role="dialog" aria-label="Map"><div class="mh"><button data-act="map-close">Close</button><b>'+kind+' map</b><span style="min-width:60px"></span></div>'+
+   '<div class="mb">'+bigMapSVG(r.dist,R)+'</div><div class="mf"><div class="dist '+(inR?"in":"far")+'">'+(inR?"Within radius":"Outside radius")+' · '+fdist(r.dist)+' from address (limit '+fdist(R)+')</div><small>'+esc(r.addr)+'</small></div></div>';
+}
+
+/* Navigator icon on a location row: opens the saved position in the device's maps app (simulated) */
+function mapsAppHTML(){
+  var m=S.ui.mapsApp;if(!m)return "";
+  var r=byId(m.id),x=m.w==="co"?r.co:r.ci;if(!x)return "";
+  return '<div class="mfs" role="dialog" aria-label="Maps app"><div class="mh"><button data-act="maps-close">Back to CRM</button><b>Maps</b><span style="min-width:60px"></span></div>'+
+   '<div class="mb">'+bigMapSVG(x.d==null?0:x.d,S.cfg.radius)+'</div><div class="mf"><div class="dist inf">'+ico("pin",16)+' Position saved at '+(m.w==="co"?"check-out":"check-in")+', '+fmt(x.t)+'</div><small>Opens the device\'s maps app (Apple Maps or the default maps app on Android) at 13.0827, 80.2707</small></div></div>';
+}
+/* Map view: records on a map; a pin's card shows the status and the check-in actions; the list beside the map shows each record's status */
+var PINPOS=[[60,52],[150,36],[250,62],[96,118],[204,126],[286,40]];
+var PINCOL={out:"#0F6E56",in:"#3B6D11",missin:"#A32D2D",missout:"#A32D2D"};
+function mapViewScreen(){
+  var mk=S.ui.mod,M=MODS[mk],rs=S.recs.filter(function(r){return r.m===mk});
+  if(!S.ui.mapSel||!byId(S.ui.mapSel)||byId(S.ui.mapSel).m!==mk)S.ui.mapSel=rs[0].id;
+  var sel=byId(S.ui.mapSel);
+  var pins=rs.map(function(r,i){var p=PINPOS[i%PINPOS.length],c=PINCOL[status(r)]||"#888780",on=r.id===sel.id;
+    return '<g data-act="pin" data-id="'+r.id+'" style="cursor:pointer"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(on?15:12)+'" fill="'+c+'" stroke="'+(on?'var(--accent)':'#fff')+'" stroke-width="3"/><text x="'+p[0]+'" y="'+(p[1]+4)+'" text-anchor="middle" font-size="12" fill="#fff" style="pointer-events:none">'+(i+1)+'</text></g>'}).join("");
+  var map='<svg viewBox="0 0 340 170" width="100%" role="img" aria-label="Map with a pin for each record" style="display:block"><rect class="m-bg" width="340" height="170"/><path class="m-road" stroke-width="10" d="M0 50L340 74M0 130L340 108M90 0L124 170M236 0L212 170"/><path class="m-road2" stroke-width="4" d="M0 88L340 90M170 0L172 170"/>'+pins+'</svg>';
+  var si=slotInfo(sel),hh=hint(sel),st=status(sel);
+  var btns="";
+  if(si)btns+='<button class="mcb'+(si.off?" off":"")+'" data-act="'+slotAct(si,"row")+'" data-id="'+sel.id+'">'+si.label+'</button>';
+  if(canRevert(sel))btns+='<button class="mcb sec" data-act="pin-rev" data-id="'+sel.id+'">Revert Check-'+(revKind(sel)==="out"?"Out":"In")+'</button>';
+  var card='<div class="mcard"><div class="mct"><b>'+esc(sel.title)+'</b>'+(st!=="off"?'<span class="pill '+PCLS[st]+'">'+LABEL[st]+'</span>':"")+'</div><div class="mcs">'+esc(sel.addr)+'</div>'+(hh?'<div class="mcs">'+esc(hh.t)+'</div>':"")+(btns?'<div class="mcbr">'+btns+'</div>':"")+'</div>';
+  var list=rs.map(function(r,i){var t=status(r);return '<button class="mrow'+(r.id===sel.id?' on':'')+'" data-act="pin" data-id="'+r.id+'"><span class="mn" style="background:'+(PINCOL[t]||"#888780")+'">'+(i+1)+'</span><span class="mt"><b>'+esc(r.title)+'</b><small>'+(hasTime(r.m)?fmt(r.start)+' – '+fmt(r.end):esc(r.addr))+'</small></span>'+(t!=="off"?'<span class="pill '+PCLS[t]+'">'+LABEL[t]+'</span>':"")+'</button>'}).join("");
+  return '<div class="ltop"><div class="bar"><button class="back" data-act="mapback">'+ico("back",20)+'<span>'+M.name+'</span></button></div><h1>Map view</h1></div><div class="scroll" data-scroll="main"><div class="map" style="border-radius:0;margin:0">'+map+'</div>'+card+'<div class="mh">Records on the map</div><div class="mlist">'+list+'</div></div>';
+}
+/* Edit record: saving a change to the address, the schedule or the owner of a record that holds a check-in asks "Keep the check-in data?"; a layout change clears it (PRD 4.14) */
+var OWNERS=["Ethan Caldwell","Vignesh R","Priya S"],DEFOWN="Ethan Caldwell";
+function editHTML(){
+  var e=S.ui.edit;if(!e)return "";
+  var r=byId(e.id),f=e.form,M=MODS[r.m];
+  var times="";for(var t=420;t<=1200;t+=15)times+=t;
+  var opt=function(list,val,fm){return list.map(function(v){return '<option value="'+v+'"'+(String(v)===String(val)?" selected":"")+'>'+esc(fm?fm(v):v)+'</option>'}).join("")};
+  var tl=[];for(var q=420;q<=1200;q+=15)tl.push(q);
+  var body='<div class="fld"><label for="ef-addr">Address</label><input id="ef-addr" data-ef="addr" value="'+esc(f.addr)+'"></div>';
+  if(hasTime(r.m))body+='<div class="fld"><label for="ef-start">From</label><select id="ef-start" data-ef="start">'+opt(tl,f.start,fmt)+'</select></div><div class="fld"><label for="ef-end">To</label><select id="ef-end" data-ef="end">'+opt(tl,f.end,fmt)+'</select></div>';
+  body+='<div class="fld"><label for="ef-owner">Owner</label><select id="ef-owner" data-ef="owner">'+opt(OWNERS,f.owner)+'</select></div>';
+  body+='<div class="fld"><label for="ef-layout">Layout</label><select id="ef-layout" data-ef="layout"><option value="on"'+(f.layout==="on"?" selected":"")+'>Standard (check-in enabled)</option><option value="off"'+(f.layout==="off"?" selected":"")+'>Internal (no check-in)</option></select></div>';
+  var pr="";
+  if(e.prompt){
+    var c=e.prompt.ch,first=c[0];
+    var why=first==="address"?"The Address changed. Check-in times, coordinates and distances on this record were measured against the old one.":
+      first==="schedule"?"The scheduled time changed. Check-in times on this record were measured against the old one.":
+      "The owner changed. The check-in on this record was made by "+esc(r.owner||DEFOWN)+".";
+    pr='<div class="scrim mid"><div class="dlg" role="alertdialog" aria-label="Keep the check-in data?"><h3>Keep the check-in data?</h3><p>'+why+(c.length>1?" Also changed: "+c.slice(1).join(", ")+".":"")+'</p><div class="btn-col"><button class="btn" data-act="ed-keep">Keep it</button><button class="btn danger" data-act="ed-clear">Clear it</button><button class="btn sec2" data-act="ed-pcancel">Cancel</button></div></div></div>';
+  }
+  return '<div class="settings edit" role="dialog" aria-label="Edit '+esc(M.one)+'"><div class="sbar"></div><div class="nav"><button class="back" data-act="ed-cancel">'+ico("x",22)+'<span>Cancel</span></button><span class="sp"></span><b>Edit '+esc(M.one)+'</b><span class="sp"></span><button class="ibtn" data-act="ed-save" style="font-weight:650;font-size:16px">Save</button></div><div class="scroll" style="padding:14px">'+body+'<p class="cap" style="margin:6px 4px 0">'+esc(r.title)+(r.ci?" · holds a check-in":"")+'</p></div>'+pr+'</div>';
+}
+function edApply(r,f){r.addr=f.addr;if(hasTime(r.m)){r.start=+f.start;r.end=+f.end}r.owner=f.owner;r.noCi=f.layout==="off"}
+function edSave(){
+  var e=S.ui.edit,r=byId(e.id),f=e.form,ch=[];
+  if(f.addr!==r.addr)ch.push("address");
+  if(hasTime(r.m)&&(+f.start!==r.start||+f.end!==r.end))ch.push("schedule");
+  if(f.owner!==(r.owner||DEFOWN))ch.push("owner");
+  var layoutChanged=(f.layout==="off")!==!!r.noCi;
+  if(layoutChanged){var had=!!r.ci;edApply(r,f);r.ci=null;r.co=null;S.ui.edit=null;
+    toast(had?"Layout changed. The check-in data on this record was cleared.":"Layout changed");log("Layout changed: all check-in data cleared, no prompt","info");return}
+  if(r.ci&&ch.length){e.prompt={ch:ch};log("Edit prompt: Keep the check-in data? ("+ch.join(", ")+" changed)","info");return}
+  edApply(r,f);S.ui.edit=null;toast("Saved");
+}
+/* ---------- status bar ---------- */
+function statusBar(dark){
+  var t=fmt(S.now).replace(/ [AP]M/,"");
+  var wifi=S.net?'<svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><path d="M8.500 2.300c2.200 0 4.200.9 5.700 2.300l1-1.100A9.600 9.600 0 0 0 8.500.8C6 .8 3.800 1.800 2.200 3.500l1 1.100A8 8 0 0 1 8.500 2.300zm0 3.300c1.300 0 2.500.5 3.400 1.300l1-1.100a6.500 6.500 0 0 0-8.800 0l1 1.100c.9-.8 2.100-1.300 3.400-1.300zm0 3.200c.6 0 1.100.2 1.500.6L8.500 11 7 9.400c.4-.4.900-.6 1.500-.6z"/></svg>':'<svg width="17" height="12" viewBox="0 0 17 12" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"><path d="M2 2l13 9"/><path d="M4 7a6 6 0 0 1 3-1.500M11 6a6 6 0 0 1 2 1.200"/></svg>';
+  return '<div class="sbar'+(dark?" dk":"")+'"><i class="isl"></i><span class="l">'+t+ico("bellx",13)+'</span><span class="ic">'+
+   '<svg width="18" height="11" viewBox="0 0 18 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="6" rx="1"/><rect x="10" y="2.500" width="3" height="8.500" rx="1"/><rect x="15" y="0" width="3" height="11" rx="1"/></svg>'+wifi+
+   '<svg width="26" height="12" viewBox="0 0 26 12" fill="none"><rect x=".5" y=".5" width="22" height="11" rx="3.500" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="9" height="8" rx="2" fill="currentColor"/><rect x="24" y="4" width="1.500" height="4" rx=".7" fill="currentColor" opacity=".5"/></svg></span></div>';
+}
+var COLORS=["#7B61FF","#E8833A","#2BAE8E","#D9577B","#4C8DF6","#8A6D3B"];
+function initials(n){return n.replace(/\(.*?\)/g,"").trim().split(/\s+/).slice(0,2).map(function(w){return w[0]}).join("").toUpperCase()}
+function avatar(r,i){return '<div class="av" style="background:'+COLORS[i%COLORS.length]+'">'+esc(initials(r.title))+'</div>'}
+
+/* ---------- list screens ---------- */
+function rowHTML(r,i){
+  var M=MODS[r.m],left,lines,right="";
+  if(r.m==="leads"||r.m==="contacts"){
+    left=avatar(r,i);
+    lines=[["bld",r.comp],["mail",r.email]].concat(r.src?[["src",r.src]]:[]);
+    right='<span class="cb">'+ico("phone",20)+'</span>';
+  }else if(r.m==="deals"){
+    left='<span class="stg">'+ico("stage",26)+'</span>';
+    lines=[["flow",r.stage],["money",r.amt],["cal",r.close+"  ·  "+r.owner]];
+    right='<span class="cb">'+ico("flow",20)+'</span>';
+  }else{
+    left='<span class="stg">'+ico("cal",24)+'</span>';
+    lines=[];
+    if(hasTime(r.m))lines.push(["clock",fmt(r.start)+" – "+fmt(r.end)]);
+    lines.push(["person",r.owner]);lines.push(["pin",r.addr]);
+  }
+  /* the Check-In/Out Status field value is shown wherever the field is shown, including list rows */
+  var st0=status(r),missed=st0==="missin"||st0==="missout";
+  if(st0!=="off"&&!missed)lines.push(["calok","Check-In/Out Status: "+LABEL[st0]]);
+  var main='<button class="rw" data-act="open" data-id="'+r.id+'">'+left+'<span class="body">'+(missed?'<div class="mtag">'+ico("warn",14)+'<span>'+LABEL[st0]+'</span></div>':"")+'<div class="t">'+esc(r.title)+'</div>'+
+    lines.map(function(l){return '<div class="ln">'+ico(l[0],15)+'<span>'+esc(l[1])+'</span></div>'}).join("")+'</span>'+right+'</button>';
+  /* swipe a row left to reveal the same slot as on the record page: greyed states explain themselves when tapped */
+  var si=slotInfo(r),act="";
+  if(si){
+    var sm=si.act==="early"?'<small>Opens '+fmt(r.start-S.cfg.early)+'</small>':si.act==="early-out"?'<small>Opens '+fmt(coOpensAt(r))+'</small>':"";
+    act='<button class="swb'+(si.off?" off":"")+'" data-act="'+slotAct(si,"row")+'" data-id="'+r.id+'">'+slotIco(si,22)+'<span>'+si.label+'</span>'+sm+'</button>';
+  }
+  if(!act)return main;
+  return '<div class="swr'+(S.ui.swipe===r.id?" open":"")+'" data-sw="'+r.id+'"><div class="swa">'+act+'</div>'+main+'</div>';
+}
+function listScreen(){
+  var mk=S.ui.mod,M=MODS[mk],rs=S.recs.filter(function(r){return r.m===mk});
+  var back=M.tab==="more"?'<button class="back" data-act="tab" data-k="more">'+ico("back",20)+'<span>More</span></button>':"";
+  return '<div class="ltop"><div class="bar">'+back+ico("dots",26)+ico("search",24)+ico("plus",26)+'</div><h1>'+M.name+'</h1>'+
+   '<div class="dd">All '+M.name+' '+ico("chev",18,"none")+'</div><div class="pills"><span class="pl">'+ico("sort",18)+'<span>Sort by</span></span><span class="pl"><span>Total '+M.name+'</span></span><button class="pl pm" data-act="mapview">'+ico("map",18)+'<span>Map view</span></button></div></div>'+
+   '<div class="scroll" data-scroll="main"><div class="rows">'+rs.map(rowHTML).join("")+'</div></div>';
+}
+function moreScreen(){
+  var mr=function(k){var M=MODS[k];return '<button class="mr" data-act="mod" data-k="'+k+'"><span style="color:var(--accent)">'+ico(k==="deals"?"stage":k==="meetings"?"cal":k==="train"?"person":k==="collect"?"money":"pin",24)+'</span><span>'+M.name+'<small>'+MODE_L[M.mode]+' check-in</small></span><span class="chev">'+ico("chevr",18)+'</span></button>'}.bind(null);
+  return '<div class="ltop"><div class="bar"></div><h1>More</h1></div><div class="scroll" data-scroll="main"><div class="mh">Modules</div>'+["deals","meetings"].map(mr).join("")+'<div class="mh">Custom modules</div>'+["visits","collect","train"].map(mr).join("")+'</div>';
+}
+function placeholder(t){return '<div class="ltop"><div class="bar"></div><h1>'+t+'</h1></div><div class="scroll"><div class="ph">'+t+' isn\'t part of this prototype. Open Leads, Contacts or More.</div></div>'}
+function tabBar(){
+  var M=S.ui.view==="list"?MODS[S.ui.mod].tab:S.ui.view==="more"?"more":S.ui.view==="home"?"home":S.ui.view==="accts"?"accts":"";
+  var t=function(k,ic,l){return '<button class="tb" data-act="tab" data-k="'+k+'"'+(M===k?' aria-current="page"':"")+'>'+ico(ic,26)+'<span>'+l+'</span></button>'};
+  return '<div class="tabbar">'+t("home","home","Home")+t("leads","target","Leads")+t("contacts","card","Contacts")+t("accts","bld","Accounts")+t("more","dots","More")+'</div>';
+}
+
+/* ---------- record screen ---------- */
+function infoRows(r){
+  var a=[];
+  if(r.m==="leads")a=[["Lead Name",r.title],["Company",r.comp],["Email",r.email],["Phone",r.phone],["Lead Source",r.src],["Address",r.addrOk?r.addr:"—"]];
+  if(r.m==="contacts")a=[["Contact Name",r.title],["Account Name",r.comp],["Email",r.email],["Phone",r.phone],["Address",r.addrOk?r.addr:"—"]];
+  if(r.m==="deals")a=[["Deal Name",r.title],["Amount",r.amt],["Stage",r.stage],["Closing Date",r.close],["Account Name",r.acct],["Visit Time",fmt(r.start)+" – "+fmt(r.end)],["Address",r.addrOk?r.addr:"—"]];
+  if(r.m==="meetings")a=[["Title",r.title],["Host",r.owner],["From",fmt(r.start)],["To",fmt(r.end)],["Related To",r.acct],["Location",r.addrOk?r.addr:"—"]];
+  if(r.m==="visits")a=[["Visit Name",r.title],["Field Rep",r.owner],["Scheduled Start",fmt(r.start)],["Scheduled End",fmt(r.end)],["Account Name",r.acct],["Customer Address",r.addrOk?r.addr:"—"]];
+  if(r.m==="collect")a=[["Collection Name",r.title],["Field Rep",r.owner],["Account Name",r.acct],["Customer Address",r.addrOk?r.addr:"—"]];
+  if(r.m==="train")a=[["Session Name",r.title],["Trainer",r.owner],["Starts At",fmt(r.start)],["Ends At",fmt(r.end)],["Account Name",r.acct],["Venue",r.addrOk?r.addr:"—"]];
+  return a;
+}
+function rowsHTML(a){return a.map(function(x){var d=x[1]==="—",o=x[2]||{};
+  return '<div class="row"><span class="k">'+esc(x[0])+'</span><span class="v'+(d?" dim":"")+'">'+esc(x[1])+(o.sub?'<small class="sub">'+esc(o.sub)+'</small>':"")+'</span>'+(o.nav?'<button class="navb" data-act="nav" data-id="'+o.nav.id+'" data-w="'+o.nav.w+'" aria-label="View on map">'+ico("map",20)+'</button>':"")+'</div>'}).join("")}
+/* Times and locations: the actual value first, then the comparative reading (PRD 4.9). A navigator icon at the end of a location row opens the saved position in the maps app. */
+function tRow(r,l,x,ref){if(!x)return [l,"—"];return hasTime(r.m)?[l,fmt(x.t)+" ("+cmpTime(x.t,ref)+")"]:[l,fmt(x.t)]}
+function lRow(r,l,x,w){
+  if(!x)return [l,"—"];
+  var nav={nav:{id:r.id,w:w}};
+  if(!hasLoc(r.m))return [l,r.addr,nav];
+  if(x.d==null)return [l,"Captured location",nav];
+  return [l,r.addr,{sub:cmpDist(x.d),nav:nav.nav}];
+}
+function ciRows(r){
+  var c=r.ci,o=r.co,co=S.cfg.coOn,st=status(r),a=(st==="missin"||st==="missout")?[]:[["Check-In/Out Status",LABEL[st]]];
+  a.push(tRow(r,"Check-In Time",c,r.start));
+  a.push(["Checked in by",c?(r.owner||"Ethan Caldwell"):"—"]);
+  if(co)a.push(tRow(r,"Check-Out Time",o,r.end));
+  a.push(lRow(r,"Check-In Location",c,"ci"));
+  if(co)a.push(lRow(r,"Check-Out Location",o,"co"));
+  if(co)a.push(["Checked-In Duration",o&&c?durP(Math.max(0,o.t-c.t)):"—"]);
+  CI.forEach(function(f){if(S.cfg.ci[f.k].on)a.push([f.l,c?(c[f.k]||"—"):"—"])});
+  if(co)CO.forEach(function(f){if(S.cfg.co[f.k].on)a.push([f.l,o?(o[f.k]||"—"):"—"])});
+  return a;
+}
+function headHTML(r){
+  var M=MODS[r.m],h="";
+  if(r.m==="leads"||r.m==="contacts")h='<div class="id"><div class="tile">'+ico("cam",30)+'</div><div><div class="nm">'+esc(r.title)+'</div><div class="co">'+ico("bld",16)+'<span>'+esc(r.comp)+'</span></div></div></div>';
+  else if(r.m==="deals")h='<div style="padding:2px 0 0"><div class="nm">'+esc(r.title)+'</div><div class="co">'+ico("money",18)+'<span>'+esc(r.amt)+'</span></div></div><div class="stage"><div class="sel"><span>'+esc(r.stage)+'</span>'+ico("chev",18)+'</div><div class="tb2" style="color:var(--ok)">'+ico("up",24,"currentColor")+'</div><div class="tb2" style="color:var(--bad);width:76px"><span style="display:flex;gap:6px;align-items:center"><span style="transform:rotate(180deg)">'+ico("up",24,"currentColor")+'</span>'+ico("chev",16)+'</span></div></div>';
+  else h='<div style="padding:2px 0 12px"><div class="nm">'+esc(r.title)+'</div><div class="co">'+ico("person",16)+'<span>'+esc(r.owner)+'</span></div></div>';
+  if(hasTime(r.m)&&r.m!=="deals")h+='<div class="sched"><span>Today<b>'+fmt(r.start)+' to '+fmt(r.end)+'</b></span>'+'<span style="color:var(--accent)">'+ico("cal",24)+'</span></div>';
+  if(r.m==="deals"&&hasTime(r.m))h+='<div class="sched"><span>Visit today<b>'+fmt(r.start)+' to '+fmt(r.end)+'</b></span><span style="color:var(--accent)">'+ico("cal",24)+'</span></div>';
+  /* Meetings: one green line showing the latest event only (Checked-in, replaced by Checked-out). Other modules show the status in the Details tab. */
+  if(r.m==="meetings"){
+    if(r.co)h+='<div class="bn ok">'+ico("calok",22)+'<span>Checked-out Today '+fmt(r.co.t)+'</span></div>';
+    else if(r.ci)h+='<div class="bn ok">'+ico("calok",22)+'<span>Checked-in Today '+fmt(r.ci.t)+'</span></div>';
+  }
+  /* Before the window opens there is no line: the greyed button explains itself when tapped. Red lines are for Meetings only. */
+  var s=status(r),hh=hint(r);
+  if(r.m==="meetings"&&hh&&s!=="none"&&hh.c!=="bad")h+='<div class="bn '+hh.c+'">'+ico(hh.c==="bad"?"warn":"clock",hh.c==="bad"?18:16)+'<span>'+hh.t+'</span></div>';
+  return h;
+}
+function actsHTML(r){
+  var base=({leads:["Email","CI","Call","Convert"],contacts:["Email","CI","Call","Maps"],deals:["Email","CI","Call","Maps"]})[r.m]||["Email","CI","Call","Maps"];
+  var IC={Email:"mail",Call:"phone",Convert:"convert",Maps:"map",Clone:"clone"};
+  var si=slotInfo(r);
+  return '<div class="acts">'+base.map(function(a){
+    if(a==="CI"){
+      if(!si)return "";
+      return '<button class="act'+(si.off?" off":"")+'" data-act="'+slotAct(si,"rec")+'" data-id="'+r.id+'">'+ico("pin",28)+'<span>'+si.label+'</span></button>';
+    }
+    return '<button class="act" data-act="stub">'+ico(IC[a],28)+'<span>'+a+'</span></button>';
+  }).join("")+'</div>';
+}
+/* Related lists on a parent record (Contacts): visits and meetings for the same account, each with its own check-in action */
+function relLists(r){
+  if(r.m!=="contacts")return "";
+  var out="";
+  [["meetings","Meetings"],["visits","Customer Visits"]].forEach(function(p){
+    var rs=S.recs.filter(function(x){return x.m===p[0]&&x.acct===r.comp});
+    if(!rs.length)return;
+    out+='<div class="cd"><h3>'+ico("cal",22)+'<span>'+p[1]+'</span></h3>'+rs.map(function(x){
+      var s=status(x),b="",si=slotInfo(x);
+      if(si)b='<button class="rlb'+(si.off?" off":"")+'" data-act="'+slotAct(si,"rel")+'" data-id="'+x.id+'">'+si.label+'</button>';
+      return '<div class="rl"><button class="rlm" data-act="open" data-id="'+x.id+'"><b>'+esc(x.title)+'</b><span>'+fmt(x.start)+' – '+fmt(x.end)+'</span></button><span class="pill '+PCLS[s]+'">'+LABEL[s]+'</span>'+b+'</div>';
+    }).join("")+'</div>';
+  });
+  return out;
+}
+function recScreen(){
+  var r=byId(S.ui.rec),M=MODS[r.m],t=S.ui.rtab,body="";
+  if(t==="overview"){var a=infoRows(r).slice(0,4);body='<div class="cd"><h3>'+M.one+' Information</h3>'+rowsHTML(a)+'</div>'}
+  if(t==="details"){body='<div class="cd"><h3>'+M.one+' Information</h3>'+rowsHTML(infoRows(r))+'</div>'+(status(r)==="off"?"":'<div class="cd"><h3>Check-In'+(S.cfg.coOn?' / Check-Out':'')+' Information</h3>'+rowsHTML(ciRows(r))+'</div>')}
+  if(t==="related"){
+    body='<div class="cd"><h3>'+ico("note",22)+'<span>Notes</span><span class="sp"></span><span class="ac">'+ico("plus",22)+ico("phone",22)+'</span></h3>'+
+     '<div class="nt"><div class="av" style="background:#4C8DF6">EC</div><div><div class="tt">Schedule a Demo of all the cloud related products</div><div class="mm">Jun 2, 2025 05:00 PM by Ethan Cald…</div></div></div>'+
+     '<div class="nt"><div class="av" style="background:#2BAE8E">EC</div><div><div class="tt">Intro Call Summary - Discussed IT infrastructure needs</div><div class="mm">Edited: Jun 2, 2025 04:34 PM by Eth…</div></div></div></div>'+
+     '<div class="cd"><h3>'+ico("clip",22)+'<span>Attachments</span><span class="sp"></span><span class="ac">'+ico("plus",22)+'</span></h3>'+
+     '<div class="file"><span class="fi" style="background:#5B5BD6">PNG</span><div><div>1000000526.png</div><div class="mm" style="color:var(--muted);font-size:13px">Ethan Caldwell</div></div></div>'+
+     '<div class="file"><span class="fi" style="background:#34A853">XLS</span><div><div>BetaBiz_SaaSOverview.xlsx</div><div class="mm" style="color:var(--muted);font-size:13px">Ethan Caldwell</div></div></div></div>'+relLists(r);
+  }
+  var tabs=["overview","details","related"].map(function(k){return '<button class="tab" role="tab" data-act="rtab" data-k="'+k+'" aria-selected="'+(t===k)+'">'+k[0].toUpperCase()+k.slice(1)+'</button>'}).join("");
+  return '<div class="nav"><button class="back" data-act="back">'+ico("back",22)+'<span>'+M.name+'</span></button><span class="sp"></span><button class="ibtn" data-act="edit-open" aria-label="Edit">'+ico("pen",24)+'</button><button class="ibtn" data-act="menu" aria-label="More actions">'+ico("dots",26)+'</button></div>'+
+   '<div class="scroll" data-scroll="main"><div class="head">'+headHTML(r)+'</div>'+actsHTML(r)+'<div class="tabs" role="tablist">'+tabs+'</div><div class="body-p">'+body+'</div></div>'+
+   (t==="related"?'<button class="jump" data-act="stub">Jump To</button>':"");
+}
+
+/* ---------- sheet ---------- */
+function fieldHTML(kind,f){
+  var conf=S.cfg[kind][f.k];if(!conf.on)return "";
+  var val=S.ui.form[f.k]||"",er=S.ui.ferr[f.k],id="f-"+f.k;
+  var lab=esc(f.l)+(conf.req?' <span class="req" aria-hidden="true">*</span>':"");
+  var inp="";
+  if(f.t==="num")inp='<input id="'+id+'" data-f="'+f.k+'" type="number" inputmode="decimal" min="0" value="'+esc(val)+'" placeholder="0">';
+  if(f.t==="txt")inp='<textarea id="'+id+'" data-f="'+f.k+'" placeholder="Add a note">'+esc(val)+'</textarea>';
+  if(f.t==="sel")inp='<select id="'+id+'" data-f="'+f.k+'"><option value="">Select</option>'+PURPOSES.map(function(o){return '<option'+(o===val?" selected":"")+'>'+o+'</option>'}).join("")+'</select>';
+  if(f.t==="seg")return '<div class="fld'+(er?" err":"")+'"><span class="lb">'+lab+'</span><div class="seg" role="group" aria-label="'+esc(f.l)+'">'+["Yes","No"].map(function(o){return '<button data-act="seg" data-k="'+f.k+'" data-v="'+o+'" aria-pressed="'+(val===o)+'">'+o+'</button>'}).join("")+'</div>'+(er?'<div class="em">'+er+'</div>':"")+'</div>';
+  return '<div class="fld'+(er?" err":"")+'"><label for="'+id+'">'+lab+'</label>'+inp+(er?'<div class="em">'+er+'</div>':"")+'</div>';
+}
+function sheetHTML(){
+  var kind=S.ui.sheet,r=byId(S.ui.sheetRec||S.ui.rec),isIn=kind==="in",R=S.cfg.radius,M=MODS[r.m];
+  var title=isIn?"Check In":"Check Out",low=title.toLowerCase();
+  var head='<div class="gr"></div><div class="sheet-h"><h2>'+title+'<span class="vn">'+esc(r.title)+' · '+M.one+'</span></h2><button class="ibtn" data-act="sheet-close" aria-label="Close">'+ico("x",22)+'</button></div>';
+  if(S.perm!=="granted"){
+    var msg=S.perm==="gps"?"Location Services are turned off on this phone. Turn them on to "+low+".":S.perm==="approx"?"CRM can only use your approximate location. Turn on Precise location in your device settings to "+low+".":"CRM doesn't have permission to use your location. Allow it to "+low+".";
+    return '<div class="scrim" data-act="noop"><div class="sheet">'+head+'<div class="sheet-b"><div class="block"><div class="ico">'+ico("off",26)+'</div><h3>'+(S.perm==="approx"?"Precise location is off":"Location is off")+'</h3><p>'+msg+'</p><button class="btn" data-act="settings-open">Open Settings</button></div></div></div></div>';
+  }
+  var body="";
+  if(!S.net)body+='<div class="banner warn">'+ico("warn",16)+'<div><b>You\'re offline</b>'+title+' needs an internet connection.</div></div>';
+  if(!hasLoc(r.m)){
+    body+='<div class="dist inf">'+ico("pin",16)+' Your location will be recorded. No distance limit applies to '+M.name+'.</div>';
+  }else if(r.addrOk){
+    var inR=r.dist<=R;
+    body+='<div class="map mapw">'+mapSVG(r.dist,R)+'<button class="mapx" data-act="map-full" aria-label="View map in full screen">'+ico("expand",18)+'</button></div><div class="dist '+(inR?"in":"far")+'">'+(inR?"Within radius":"Outside radius")+' · '+fdist(r.dist)+' from address (limit '+fdist(R)+')</div>';
+  }else{
+    body+='<div class="map"><div class="m-none"><div><b>No address on this record</b><br>Your distance can\'t be checked.</div></div></div>';
+    body+=S.cfg.allowEmpty?'<div class="dist na">'+ico("warn",16)+' Allowed by your admin. Location is recorded without a distance.</div>':
+      '<div class="banner bad">'+ico("warn",16)+'<div><b>Can\'t '+low+' without an address</b>Add an address to this record, or ask your admin to allow it.</div></div>';
+  }
+  if(S.ui.err)body+='<div class="banner bad" role="alert">'+ico("warn",16)+'<div><b>'+esc(S.ui.err.h)+'</b>'+esc(S.ui.err.b)+'</div></div>';
+  body+='<div class="tline"><span>'+(isIn?"Check-in time":"Check-out time")+'</span><b>'+fmt(S.now)+'</b></div>';
+  body+=(isIn?CI:CO).map(function(f){return fieldHTML(isIn?"ci":"co",f)}).join("");
+  var blocked=hasLoc(r.m)&&!r.addrOk&&!S.cfg.allowEmpty;
+  return '<div class="scrim" data-act="noop"><div class="sheet">'+head+'<div class="sheet-b" data-scroll="sheet">'+body+'</div><div class="sheet-f"><button class="btn" data-act="submit"'+(blocked?" disabled":"")+'>Confirm '+title+'</button></div></div></div>';
+}
+function dialogHTML(){
+  var d=S.ui.dialog;if(!d)return "";
+  var r=byId(d.id),isO=d.kind==="out",c=isO?r.co:r.ci;if(!c)return "";
+  var key=isO?"co":"ci",ans=(isO?CO:CI).filter(function(f){return S.cfg[key][f.k].on&&c[f.k]}).map(function(f){return f.l+": "+c[f.k]}).join(", ");
+  var nm=isO?"Check-Out":"Check-In";
+  return '<div class="scrim mid"><div class="dlg" role="alertdialog" aria-label="Revert '+nm.toLowerCase()+'"><h3>Revert '+nm+'?</h3><p>This removes the '+nm.toLowerCase()+' recorded at '+fmt(c.t)+(c.d!=null?', '+fdist(c.d)+' from the address':'')+(ans?'. '+esc(ans)+' will also be removed':'')+'. The status returns to '+(isO?'Checked In':'Not Checked In')+'.</p><div class="btn-row"><button class="btn sec2" data-act="rev-cancel">Cancel</button><button class="btn danger" data-act="rev-go">Revert</button></div></div></div>';
+}
+function warnHTML(){
+  var w=S.ui.warn;if(!w)return "";
+  return '<div class="scrim mid"><div class="dlg" role="alertdialog" aria-label="'+esc(w.t)+'"><div class="wico">'+ico("warn",24)+'</div><h3>'+esc(w.t)+'</h3><p>'+esc(w.m)+'</p><button class="btn" data-act="warn-ok">OK</button></div></div>';
+}
+function menuHTML(){
+  if(!S.ui.menu)return "";
+  var r=byId(S.ui.rec),k=revKind(r),ok=canRevert(r),nm=k==="out"?"Check-Out":"Check-In";
+  var cap=k?"Actions":"Revert Check-In appears here after a check-in.";
+  var btn=k?'<button class="dg" data-act="'+(ok?"rev-open":"rev-closed")+'">Revert '+nm+'</button>':"";
+  return '<div class="scrim" data-act="menu-close"><div class="asheet"><div class="g"><div class="cap">'+cap+'</div>'+btn+'</div><div class="g"><button data-act="menu-close" style="font-weight:650">Cancel</button></div></div></div>';
+}
+function settingsHTML(){
+  if(!S.ui.settings)return "";
+  var svc=S.perm!=="gps",allow=S.perm==="granted"||S.perm==="approx",prec=S.perm==="granted";
+  return '<div class="settings"><div class="sbar"></div><div class="nav"><button class="back" data-act="settings-close">'+ico("back",22)+'<span>Back</span></button></div>'+
+   '<div class="grp"><div class="r"><span>Location Services</span><button class="sw" role="switch" aria-label="Location Services" aria-checked="'+svc+'" data-set="svc"></button></div></div>'+
+   '<div class="cap">CRM</div><div class="grp"><button class="r" data-set="never"><span>Never</span><span>'+(S.perm==="denied"?"✓":"")+'</span></button><button class="r" data-set="while"><span>While Using the App</span><span>'+(allow?"✓":"")+'</span></button></div>'+
+   '<div class="grp"><div class="r"><span>Precise Location (Android)</span><button class="sw" role="switch" aria-label="Precise Location" aria-checked="'+prec+'" data-set="precise"></button></div></div>'+
+   '<p class="cap">Location access lets CRM confirm you\'re at the visit before check-in and check-out.</p><div style="margin:18px 14px"><button class="btn" data-act="settings-close">Back to CRM</button></div></div>';
+}
+function lockHTML(){
+  var L=S.ui.lock;if(!L)return "";
+  var r=byId(L.id),M=MODS[r.m],t,b;
+  var acts="";
+  if(L.type==="open"){t="Check-in is open · "+r.title;b=M.one+" starts at "+fmt(r.start)+". Check in before "+fmt(r.end)+"."}
+  else if(L.type==="arrive"){t="You've arrived · "+r.title;b="You're within "+fdist(S.cfg.radius)+" of the "+M.one.toLowerCase()+" address. Open the record to check in."}
+  else if(L.type==="outrem"){t="Check out soon · "+r.title;b="The window closes in 15 minutes. Check out before "+fmt(r.end+S.cfg.after)+"."}
+  else if(L.type==="autoin"){t="Checked in automatically";b=r.title+" · "+fmt((r.ci||{t:S.now}).t)+" · "+(r.addrOk?r.addr:"location recorded")}
+  else{t="Checked out automatically";b=r.title+" · "+fmt((r.co||{t:S.now}).t)+" · "+(r.addrOk?r.addr:"location recorded")}
+  if(L.type==="open")acts='<div class="pact"><button data-act="lock-ci">Check in</button><button class="sec" data-act="lock-off">Dismiss</button></div>';
+  if(L.type==="arrive")acts='<div class="pact"><button data-act="lock-ci">Check in</button><button class="sec" data-act="lock-off">Dismiss</button></div>';
+  if(L.type==="outrem")acts='<div class="pact"><button data-act="lock-co">Check out</button><button class="sec" data-act="lock-off">Dismiss</button></div>';
+  var dt=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
+  return '<div class="lock">'+statusBar(true)+'<div class="lk">'+ico("lock",20)+'</div><div class="dt">'+esc(dt)+'</div><div class="tm">'+fmt(S.now).replace(/ [AP]M/,"")+'</div>'+
+   '<div class="stack"><div class="stk-h"><span>Notification Center</span></div><button class="pn" data-act="lock-go" aria-label="Open the record from the notification"><span class="ai">CRM</span><span class="pb"><span class="ph2"><span>CRM</span><span>now</span></span><div class="pt">'+esc(t)+'</div><div class="pm">'+esc(b)+'</div></span></button>'+acts+'</div>'+
+   '<div class="tools"><i>'+ico("flash",22)+'</i><i>'+ico("cam",22)+'</i></div><div class="hint2">Tap the notification, or the bar to unlock</div><button class="hm" data-act="lock-off" aria-label="Unlock"><i></i></button></div>';
+}
+
+/* In-app banner after an automatic capture (PRD 2.5): names the record, the time and the place */
+function bannerHTML(){
+  var b=S.ui.autoBanner;if(!b)return "";
+  var r=byId(b.id),c=b.type==="autoin"?r.ci:r.co;if(!c)return "";
+  return '<div class="abn" role="status"><div class="abt"><b>'+(b.type==="autoin"?"Checked in automatically":"Checked out automatically")+'</b><span>'+esc(r.title)+' · '+fmt(c.t)+' · '+esc(r.addrOk?r.addr:"location recorded")+'</span></div><button data-act="ab-view">View</button><button class="x" data-act="ab-x" aria-label="Dismiss">'+ico("x",18)+'</button></div>';
+}
+function renderPhone(){
+  var sc=$("#screen"),keep={};
+  sc.querySelectorAll("[data-scroll]").forEach(function(e){keep[e.dataset.scroll]=e.scrollTop});
+  var u=S.ui,main,tabbar="";
+  if(u.view==="rec")main=recScreen();
+  else if(u.view==="more"){main=moreScreen();tabbar=tabBar()}
+  else if(u.view==="map")main=mapViewScreen();
+  else if(u.view==="home"){main=placeholder("Home");tabbar=tabBar()}
+  else if(u.view==="accts"){main=placeholder("Accounts");tabbar=tabBar()}
+  else{main=listScreen();tabbar=tabBar()}
+  sc.innerHTML=statusBar(false)+main+tabbar+'<div class="home"><i></i></div>'+(u.sheet?sheetHTML():"")+menuHTML()+dialogHTML()+warnHTML()+mapFullHTML()+mapsAppHTML()+editHTML()+settingsHTML()+bannerHTML()+(u.toast?'<div class="toast'+(u.toastW?' tw':'')+(u.toastAct?' ta':'')+'" role="status">'+(u.toastW?'<span class="twi">'+ico("warn",18)+'</span>':'')+'<span>'+esc(u.toast)+'</span>'+(u.toastAct?'<button class="tact" data-act="'+u.toastAct.act+'" data-id="'+u.toastAct.id+'">'+esc(u.toastAct.label)+'</button>':"")+'</div>':"")+lockHTML();
+  sc.querySelectorAll("[data-scroll]").forEach(function(e){if(keep[e.dataset.scroll]!=null)e.scrollTop=keep[e.dataset.scroll]});
+}
+
+/* ---------- panel ---------- */
+var PRESETS=[
+ ["happy","Happy path","Meeting, within radius"],["early","Window not open","Greyed Check in, message on tap"],["coearly","Check-out not open","Greyed Check out, message on tap"],["far","Outside radius","1.5 km away"],
+ ["missin","Missed check-in","Greyed slot, toast on tap"],["late","Created after the window","No button, Not Checked In"],["perm","Location denied","Open Settings flow"],["gps","Location services off","GPS disabled"],["precise","Precise location off","Android, approximate only"],
+ ["offline","Offline","No network"],["noaddr","No address, blocked","Admin disallows"],["noaddr2","No address, allowed","Admin allows"],
+ ["checkout","Ready to check out","Checked in, in window"],["slotout","Checked out","Greyed slot, toast on tap"],["missout","Missed check-out","Greyed slot, toast on tap"],["nocolayout","Check-in only layout","Greyed Checked-in slot"],
+ ["revert","Revert check-out","Inside window"],["revertin","Revert check-in","Inside window"],
+ ["revert2","Revert window closed","Outside window"],["lonly","Location-only: Lead","No time window"],["lrev","Revert, location-only","Lead, no limit"],
+ ["tonly","Time-only: Training","Location captured"],["deal","Time + location: Deal","Deals module"],["mapview","Map view","Pins, card and list"],
+ ["editprompt","Edit: Keep the check-in data?","Address changed, then Save"],["layoutchange","Edit: layout change","Clears check-in data"],
+ ["push-open","Push: window opens","Lock screen"],["push-arrive","Push: arrival","Lock screen"],
+ ["push-out","Push: check-out reminder","15 min before close"],["auto-in","Auto check-in","Enter the area"],["auto-out","Auto check-out: leave","Exit the area"],["auto-out2","Auto check-out: window closes","Time-based"]
+];
+function recOptions(){
+  var out="";Object.keys(MODS).forEach(function(k){out+='<optgroup label="'+MODS[k].name+'">'+S.recs.filter(function(r){return r.m===k}).map(function(r){return '<option value="'+r.id+'">'+esc(r.title)+'</option>'}).join("")+'</optgroup>'});
+  return out;
+}
+function buildPanel(){
+  $("#presets").innerHTML=PRESETS.map(function(p){return '<button class="pbtn" data-pre="'+p[0]+'">'+p[1]+'<small>'+p[2]+'</small></button>'}).join("");
+  $("#selRec").innerHTML=recOptions();
+  $("#tq").innerHTML=[["Before window",700],["Window open",810],["During",850],["After the window",940],["Evening",1100]].map(function(x){return '<button data-tm="'+x[1]+'">'+x[0]+'</button>'}).join("");
+  $("#dq").innerHTML=[["At site",30],["400 m",400],["800 m",800],["2 km",2000]].map(function(x){return '<button data-dq="'+x[1]+'">'+x[0]+'</button>'}).join("");
+  var rows=function(k,arr,lbl){return arr.map(function(f){return '<tr><td>'+lbl+': '+f.l+'</td><td><input type="checkbox" data-fc="'+k+'.'+f.k+'.on" aria-label="Show '+f.l+'"></td><td><input type="checkbox" data-fc="'+k+'.'+f.k+'.req" aria-label="Require '+f.l+'"></td></tr>'}).join("")};
+  $("#ftab").innerHTML='<thead><tr><th>Sheet fields</th><th>Show</th><th>Required</th></tr></thead><tbody>'+rows("ci",CI,"Check-in")+rows("co",CO,"Check-out")+'</tbody>';
+  $("#mtab").innerHTML='<thead><tr><th>Module</th><th style="width:auto">Check-in mode</th></tr></thead><tbody>'+Object.keys(MODS).map(function(k){return '<tr><td>'+MODS[k].name+(MODS[k].custom?" (custom)":"")+'</td><td style="text-align:right">'+MODE_L[MODS[k].mode]+'</td></tr>'}).join("")+'</tbody>';
+}
+function syncPanel(){
+  var v=cur();
+  $("#selRec").value=S.sel;$("#modeTag").textContent=MODE_L[MODS[v.m].mode];
+  $("#tm").value=S.now;$("#tmv").textContent=fmt(S.now);
+  $("#dist").value=Math.min(v.dist,3000);$("#distv").textContent=fdist(v.dist);
+  $("#perm").value=S.perm;$("#addr").value=v.addrOk?"1":"0";
+  $("#net").setAttribute("aria-checked",S.net);$("#netl").textContent="Network: "+(S.net?"online":"offline");
+  var r=S.cfg.radius,std=[100,500,1000].indexOf(r)>-1;
+  $("#radius").value=std?String(r):"custom";$("#radc").hidden=std;$("#radc").value=r;
+  $("#early").value=String(S.cfg.early);$("#after").value=String(S.cfg.after);
+  $("#allowE").setAttribute("aria-checked",S.cfg.allowEmpty);$("#pops").setAttribute("aria-checked",S.cfg.popups);
+  /* PRD 2.5: automatic capture is unavailable while its half has a required field; a stored setting that no longer holds is cleared */
+  var rci=reqNames("ci"),rco=reqNames("co");
+  if(rci.length)S.cfg.autoIn=false;if(rco.length)S.cfg.autoOut=false;
+  $("#coOn").setAttribute("aria-checked",S.cfg.coOn);
+  if(!S.cfg.coOn)S.cfg.autoOut=false;
+  $("#autoIn").setAttribute("aria-checked",S.cfg.autoIn);$("#autoIn").disabled=rci.length>0;
+  $("#autoOut").setAttribute("aria-checked",S.cfg.autoOut);$("#autoOut").disabled=rco.length>0||!S.cfg.coOn;
+  var q=function(a){return a.map(function(n){return '"'+n+'"'}).join(", ")};
+  $("#aiN").textContent=rci.length?"Unavailable while "+q(rci)+" is required in the check-in fields.":"Only for Time + location layouts (Meetings, Deals, Customer Visits). The app checks the user in when they enter the permitted area, without opening the record.";
+  $("#aoN").textContent=!S.cfg.coOn?"Unavailable while check-out is turned off for the layout.":rco.length?"Unavailable while "+q(rco)+" is required in the check-out fields.":"Only for Time + location layouts. The app checks the user out when they leave the area or the window closes.";
+  document.querySelectorAll("[data-fc]").forEach(function(c){var p=c.dataset.fc.split(".");c.checked=S.cfg[p[0]][p[1]][p[2]]});
+  $("#log").innerHTML=S.log.length?S.log.map(function(l){return '<li class="'+l.k+'"><time>'+l.t+'</time><span>'+esc(l.m)+'</span></li>'}).join(""):'<li><time></time><span style="color:var(--muted)">Actions and blocked attempts appear here.</span></li>';
+}
+
+/* ---------- push triggers ---------- */
+function snap(){var o={now:S.now,perm:S.perm,st:{},inr:{}};S.recs.forEach(function(r){o.st[r.id]=status(r);o.inr[r.id]=within(r)});return o}
+/* Automatic capture (mobile, PRD 2.5). Needs a network in phase 1. Check-in: entering the area; check-out: leaving it or the window closing. */
+function autoApply(a){
+  if(!S.net)return null;
+  var hit=null;
+  S.recs.forEach(function(r){
+    if(hit)return;
+    var id=r.id,s=status(r),inr=within(r),close=r.end+S.cfg.after;
+    if(MODS[r.m].mode==="tl"&&S.cfg.autoIn&&!reqNames("ci").length&&S.perm==="granted"&&s==="elig"&&inr&&!(a.st[id]==="elig"&&a.inr[id])){
+      r.ci={t:S.now,d:r.dist,odo:"",purpose:"",note:"",auto:true};
+      log("Checked in automatically: "+r.title+", "+fdist(r.dist)+" from address","ok");hit={type:"autoin",id:id};return;
+    }
+    if(MODS[r.m].mode==="tl"&&S.cfg.coOn&&S.cfg.autoOut&&!reqNames("co").length&&r.ci&&!r.co&&a.st[id]==="in"){
+      var left=S.perm==="granted"&&hasLoc(r.m)&&a.inr[id]&&!inr;
+      var closed=hasTime(r.m)&&a.now<=close&&S.now>close;
+      if(left||closed){
+        r.co={t:closed&&!left?close:S.now,d:hasLoc(r.m)&&r.addrOk?r.dist:null,obj:"",odo:"",note:"",auto:true};
+        log("Checked out automatically: "+r.title+(left?", left the area":", window closed"),"ok");hit={type:"autoout",id:id};
+      }
+    }
+  });
+  return hit;
+}
+function fire(a,b){
+  if(!S.cfg.popups)return null;
+  var order=[cur()].concat(S.recs.filter(function(r){return r.id!==S.sel}));
+  for(var i=0;i<order.length;i++){var r=order[i],id=r.id,close=r.end+S.cfg.after;
+    if(hasTime(r.m)&&S.cfg.coOn&&b.st[id]==="in"&&a.now<close-15&&b.now>=close-15&&b.now<close)return {type:"outrem",id:id};
+    if(hasTime(r.m)&&a.st[id]==="none"&&b.st[id]==="elig")return {type:"open",id:id};
+    if(b.perm==="granted"&&b.st[id]==="elig"&&!a.inr[id]&&b.inr[id])return {type:"arrive",id:id};
+  }
+  return null;
+}
+function renderAll(){renderPhone();syncPanel()}
+function change(fn){var a=snap();fn();var au=autoApply(a);var b=snap();var p=au||fire(a,b);
+  if(p&&!S.cfg.popups){
+    if(p.type.indexOf("auto")===0)S.ui.autoBanner={type:p.type,id:p.id};
+    log("Push not sent: mobile push notifications are turned off in the Web settings","info");p=null}
+  if(p){S.ui.lock=p;S.ui.sheet=null;S.ui.menu=false;S.ui.dialog=null;S.ui.autoBanner=null;
+    log("Push received: "+({open:"check-in window opened",arrive:"arrived at location",outrem:"check-out reminder",autoin:"checked in automatically",autoout:"checked out automatically"}[p.type])+" ("+byId(p.id).title+")","info")}
+  renderAll()}
+
+/* ---------- actions ---------- */
+function openRec(id){var r=byId(id);S.sel=id;S.ui.swipe=null;S.ui.rec=id;S.ui.view="rec";S.ui.mod=r.m;S.ui.rtab="overview";S.ui.sheet=null;S.ui.form={};S.ui.ferr={};S.ui.err=null;S.ui.menu=false}
+function openSheet(kind,id){S.ui.sheet=kind;S.ui.sheetRec=id||S.ui.rec;S.ui.form={};S.ui.ferr={};S.ui.err=null;S.ui.swipe=null}
+function toast(t,w,act){S.ui.toast=t;S.ui.toastW=!!w;S.ui.toastAct=act||null;clearTimeout(toast.t);toast.t=setTimeout(function(){S.ui.toast=null;S.ui.toastAct=null;renderPhone()},act?6000:2800)}
+function fail(h,b,lg){S.ui.err={h:h,b:b};log(lg||h,"err");renderAll();var sb=document.querySelector('[data-scroll="sheet"]');if(sb)sb.scrollTop=0}
+function submit(){
+  var kind=S.ui.sheet,isIn=kind==="in",r=byId(S.ui.sheetRec||S.ui.rec),R=S.cfg.radius,nm=isIn?"check in":"check out";
+  S.ui.err=null;S.ui.ferr={};
+  var st=status(r),hh=hint(r);
+  if((isIn&&st==="missin")||(!isIn&&st==="missout"))return fail("The window has closed","Unable to complete Check-in or Check-out.","Blocked: the window closed while the sheet was open");
+  if(isIn&&st!=="elig")return fail("Check-in isn't available",(hh?hh.t:"Not available")+".","Check-in blocked: "+(hh?hh.t:"not available"));
+  if(!isIn&&st!=="in")return fail("Check-out isn't available",(hh?hh.t:"Not available")+".","Check-out blocked: "+(hh?hh.t:"not available"));
+  if(!isIn&&!coOpen(r))return fail("Check-out isn't open yet","Check-out opens at "+fmt(coOpensAt(r))+".","Check-out blocked: opens at "+fmt(coOpensAt(r)));
+  if(!S.net)return fail("No internet connection","Connect to the internet and try again.","Blocked: offline");
+  if(hasLoc(r.m)){
+    if(!r.addrOk&&!S.cfg.allowEmpty)return fail("This record has no address","Add an address, or ask your admin to allow "+nm+" without one.","Blocked: no address (admin disallows)");
+    if(r.addrOk&&r.dist>R)return fail("You're outside the allowed area","You're "+fdist(r.dist)+" from the address. Move within "+fdist(R)+" to "+nm+".","Blocked: "+fdist(r.dist)+" away, limit "+fdist(R));
+  }
+  var defs=isIn?CI:CO,key=isIn?"ci":"co",bad=false;
+  defs.forEach(function(f){var c=S.cfg[key][f.k];if(c.on&&c.req&&!String(S.ui.form[f.k]||"").trim()){S.ui.ferr[f.k]="Required";bad=true}});
+  if(bad)return fail("Complete the required fields","Fields marked * are mandatory.","Blocked: required fields missing");
+  var d=hasLoc(r.m)&&r.addrOk?r.dist:null,f=S.ui.form;
+  if(isIn){r.ci={t:S.now,d:d,odo:f.odo||"",purpose:f.purpose||"",note:f.note||""};
+    log("Checked in: "+r.title+(d==null?"":", "+fdist(d)+" from address"),"ok");toast("Checked in at "+fmt(S.now),false,{label:"Revert",act:"rev-toast-in",id:r.id})}
+  else{r.co={t:S.now,d:d,obj:f.obj||"",odo:f.odo||"",note:f.note||""};
+    log("Checked out: "+r.title+" after "+fdur(S.now-r.ci.t),"ok");toast("Checked out at "+fmt(S.now),false,{label:"Revert",act:"rev-toast-out",id:r.id})}
+  S.ui.sheet=null;renderAll();
+}
+
+var suppress=false;
+$("#screen").addEventListener("click",function(e){
+  if(suppress){suppress=false;return}
+  var st=e.target.closest("[data-set]");
+  if(st){var k=st.dataset.set;
+    if(k==="svc")S.perm=S.perm==="gps"?"granted":"gps";
+    if(k==="never")S.perm="denied";
+    if(k==="while")S.perm=S.perm==="approx"?"approx":"granted";
+    if(k==="precise")S.perm=S.perm==="approx"?"granted":S.perm==="granted"?"approx":S.perm;
+    renderAll();return}
+  var el=e.target.closest("[data-act]");if(!el)return;
+  var a=el.dataset.act,u=S.ui;
+  if(a==="noop"){if(e.target===el&&u.sheet){u.sheet=null;renderAll()}return}
+  if(a==="menu-close"){if(e.target===el||el.tagName==="BUTTON"){u.menu=false;renderAll()}return}
+  if(a==="tab"){var k=el.dataset.k;u.sheet=null;u.menu=false;
+    if(k==="leads"||k==="contacts"){u.view="list";u.mod=k}else if(k==="more")u.view="more";else u.view=k}
+  else if(a==="mod"){u.view="list";u.mod=el.dataset.k}
+  else if(a==="open"){openRec(el.dataset.id)}
+  else if(a==="back"){u.view="list";u.mod=byId(u.rec).m;u.rec=null;u.sheet=null;u.edit=null}
+  else if(a==="rtab"){u.rtab=el.dataset.k}
+  else if(a==="ci-open"){openSheet("in")}
+  else if(a==="co-open"){openSheet("out")}
+  else if(a==="sheet-close"){u.sheet=null}
+  else if(a==="seg"){u.form[el.dataset.k]=el.dataset.v;delete u.ferr[el.dataset.k]}
+  else if(a==="settings-open"){u.settings=true}
+  else if(a==="settings-close"){u.settings=false}
+  else if(a==="submit"){submit();return}
+  else if(a==="menu"){u.menu=true}
+  else if(a==="rev-closed"){u.menu=false;var rcl=byId(u.rec);toast("The window has closed. Unable to revert the "+(revKind(rcl)==="out"?"check-out":"check-in")+".",true);log("Revert tapped after the window closed: refused","err")}
+  else if(a==="rev-open"){u.menu=false;u.dialog={kind:revKind(byId(u.rec)),id:u.rec}}
+  else if(a==="rev-toast-in"||a==="rev-toast-out"){u.toast=null;u.toastAct=null;var rt=byId(el.dataset.id);if(revKind(rt))u.dialog={kind:revKind(rt),id:rt.id}}
+  else if(a==="pin-rev"){var rp=byId(el.dataset.id);if(revKind(rp))u.dialog={kind:revKind(rp),id:rp.id}}
+  else if(a==="rev-cancel"){u.dialog=null}
+  else if(a==="rev-go"){
+    var d0=u.dialog,r=byId(d0.id),isO=d0.kind==="out";u.dialog=null;
+    if(!S.net){toast("No internet connection. Connect and try again.");log("Revert blocked: offline","err")}
+    else if(!canRevert(r)){toast("Revert window has closed.");log("Revert blocked: window closed","err")}
+    else if(isO){r.co=null;log("Reverted check-out: "+r.title+"; back to Checked In","ok");toast("Check-out reverted. Status: Checked In")}
+    else{r.ci=null;log("Reverted check-in: "+r.title+"; back to Not Checked In","ok");toast("Check-in reverted. Status: Not Checked In")}}
+  else if(a==="lock-go"){var L=u.lock;u.lock=null;if(L.type.indexOf("auto")===0)u.autoBanner={type:L.type,id:L.id};openRec(L.id);log("Opened record from push notification","info")}
+  else if(a==="lock-off"){var L2=u.lock;u.lock=null;if(L2&&L2.type.indexOf("auto")===0)u.autoBanner={type:L2.type,id:L2.id}}
+  else if(a==="lock-ci"){var L3=u.lock;u.lock=null;openRec(L3.id);openSheet("in",L3.id);log("Check in started from the notification","info")}
+  else if(a==="lock-co"){var L4=u.lock;u.lock=null;openRec(L4.id);openSheet("out",L4.id);log("Check out started from the notification","info")}
+  else if(a==="row-ci"||a==="rel-ci"){openSheet("in",el.dataset.id)}
+  else if(a==="row-co"||a==="rel-co"){openSheet("out",el.dataset.id)}
+  else if(a==="slot-quiet"){log("Greyed Check in tapped on a record created after its window: no message","info")}
+  else if(a==="slot-info"){var rs=byId(el.dataset.id||u.rec),sm=slotMsg(rs);toast(sm.t,sm.w);log("Greyed slot tapped: "+sm.t,"info")}
+  else if(a==="early-out"){var eo=byId(el.dataset.id);toast("Check-out opens at "+fmt(coOpensAt(eo)),true);
+    log("Check out tapped before it opens: opens at "+fmt(coOpensAt(eo)),"info")}
+  else if(a==="early"){var er=byId(el.dataset.id);toast("Check-in opens at "+fmt(er.start-S.cfg.early),true);
+    log("Check in tapped before the window: opens at "+fmt(er.start-S.cfg.early),"info")}
+  else if(a==="warn-ok"){u.warn=null}
+  else if(a==="mapview"){u.view="map";u.mod=u.mod;u.mapSel=null}
+  else if(a==="mapback"){u.view="list"}
+  else if(a==="pin"){u.mapSel=el.dataset.id}
+  else if(a==="nav"){u.mapsApp={id:el.dataset.id,w:el.dataset.w};log("Opened the saved "+(el.dataset.w==="co"?"check-out":"check-in")+" position in the maps app","info")}
+  else if(a==="maps-close"){u.mapsApp=null}
+  else if(a==="edit-open"){var re=byId(u.rec);u.edit={id:re.id,form:{addr:re.addr,start:re.start||540,end:re.end||600,owner:re.owner||DEFOWN,layout:re.noCi?"off":"on"},prompt:null}}
+  else if(a==="ed-cancel"){u.edit=null}
+  else if(a==="ed-save"){edSave()}
+  else if(a==="ed-pcancel"){u.edit.prompt=null}
+  else if(a==="ed-keep"){var rk=byId(u.edit.id);edApply(rk,u.edit.form);u.edit=null;toast("Saved. The check-in data was kept");log("Edit saved: check-in data kept","info")}
+  else if(a==="ed-clear"){var rc=byId(u.edit.id);edApply(rc,u.edit.form);rc.ci=null;rc.co=null;u.edit=null;toast("Saved. The check-in data was cleared");log("Edit saved: check-in data cleared; record is Not Checked In","info")}
+  else if(a==="map-full"){u.mapFull=true;log("Opened the map in full screen","info")}
+  else if(a==="map-close"){u.mapFull=false}
+  else if(a==="ab-view"){var ab=u.autoBanner;u.autoBanner=null;openRec(ab.id)}
+  else if(a==="ab-x"){u.autoBanner=null}
+  else if(a==="stub"){toast("Not part of this prototype")}
+  renderAll();
+});
+$("#screen").addEventListener("input",function(e){var ek=e.target.dataset&&e.target.dataset.ef;if(ek&&S.ui.edit){S.ui.edit.form[ek]=e.target.value;return}var k=e.target.dataset&&e.target.dataset.f;if(k){S.ui.form[k]=e.target.value;if(S.ui.ferr[k]){delete S.ui.ferr[k];var w=e.target.closest(".fld");if(w){w.classList.remove("err");var em=w.querySelector(".em");if(em)em.remove()}}}});
+
+$("#selRec").addEventListener("change",function(e){openRec(e.target.value);renderAll()});
+$("#tm").addEventListener("input",function(e){var n=+e.target.value;change(function(){S.now=n})});
+$("#dist").addEventListener("input",function(e){var n=+e.target.value;change(function(){cur().dist=n})});
+$("#tq").addEventListener("click",function(e){var b=e.target.closest("[data-tm]");if(b)change(function(){S.now=+b.dataset.tm})});
+$("#dq").addEventListener("click",function(e){var b=e.target.closest("[data-dq]");if(b)change(function(){cur().dist=+b.dataset.dq})});
+$("#perm").addEventListener("change",function(e){var n=e.target.value;change(function(){S.perm=n})});
+$("#addr").addEventListener("change",function(e){var n=e.target.value==="1";change(function(){cur().addrOk=n})});
+$("#net").addEventListener("click",function(){change(function(){S.net=!S.net});log("Network "+(S.net?"online":"offline"),"info");syncPanel()});
+$("#radius").addEventListener("change",function(e){var x=e.target.value;change(function(){S.cfg.radius=x==="custom"?750:+x})});
+$("#radc").addEventListener("input",function(e){var n=+e.target.value;if(n>=50)change(function(){S.cfg.radius=n})});
+$("#early").addEventListener("change",function(e){var n=+e.target.value;change(function(){S.cfg.early=n})});
+$("#after").addEventListener("change",function(e){var n=+e.target.value;change(function(){S.cfg.after=n})});
+$("#coOn").addEventListener("click",function(){change(function(){S.cfg.coOn=!S.cfg.coOn;if(!S.cfg.coOn)S.cfg.autoOut=false})});
+$("#allowE").addEventListener("click",function(){change(function(){S.cfg.allowEmpty=!S.cfg.allowEmpty})});
+$("#pops").addEventListener("click",function(){change(function(){S.cfg.popups=!S.cfg.popups;if(!S.cfg.popups)S.ui.lock=null})});
+$("#autoIn").addEventListener("click",function(e){if(e.currentTarget.disabled)return;change(function(){S.cfg.autoIn=!S.cfg.autoIn})});
+$("#autoOut").addEventListener("click",function(e){if(e.currentTarget.disabled)return;change(function(){S.cfg.autoOut=!S.cfg.autoOut})});
+/* PRD 2.5: marking a field required while automatic capture is on asks first, naming the field and the option that will be turned off */
+function fieldLabel(k,f){return (k==="ci"?CI:CO).filter(function(x){return x.k===f})[0].l}
+function showConf(){
+  var p=S.pendReq,box=$("#reqConf");
+  if(!p){box.hidden=true;return}
+  box.hidden=false;
+  box.innerHTML='<span>Marking "'+esc(fieldLabel(p[0],p[1]))+'" required will turn off automatic check-'+(p[0]==="ci"?"in":"out")+'.</span><span class="rcb"><button id="rcCancel">Cancel</button><button id="rcOk" class="pri">Mark Required</button></span>';
+}
+$("#reqConf").addEventListener("click",function(e){
+  var id=e.target.id,p=S.pendReq;if(!p)return;
+  if(id==="rcCancel"){S.pendReq=null;showConf();renderAll()}
+  if(id==="rcOk"){S.cfg[p[0]][p[1]].on=true;S.cfg[p[0]][p[1]].req=true;if(p[0]==="ci")S.cfg.autoIn=false;else S.cfg.autoOut=false;
+    log("Marked \""+fieldLabel(p[0],p[1])+"\" required; automatic check-"+(p[0]==="ci"?"in":"out")+" turned off","info");S.pendReq=null;showConf();renderAll()}
+});
+$("#ftab").addEventListener("change",function(e){var c=e.target.dataset.fc;if(!c)return;var p=c.split(".");
+  if(p[2]==="req"&&e.target.checked&&((p[0]==="ci"&&S.cfg.autoIn)||(p[0]==="co"&&S.cfg.autoOut))){e.target.checked=false;S.pendReq=p;showConf();return}
+  S.cfg[p[0]][p[1]][p[2]]=e.target.checked;
+  if(p[2]==="req"&&e.target.checked)S.cfg[p[0]][p[1]].on=true;if(p[2]==="on"&&!e.target.checked)S.cfg[p[0]][p[1]].req=false;renderAll()});
+
+function reset(){S.pendReq=null;showConf();S.recs=seed();S.cfg=cfg0();S.net=true;S.perm="granted";S.now=810;S.sel="m1";S.log=[];S.ui=ui0()}
+function preset(n){
+  reset();var m=cur();
+  var seedIn=function(){m.ci={t:800,d:150,odo:"152",purpose:"Product demo",note:""}};
+  var coSeed=function(){seedIn();m.co={t:862,d:120,obj:"Yes",odo:"158",note:"Completed."}};
+  var target="m1",sheet=null,after=null;
+  var X={
+   happy:function(){sheet="in"},early:function(){S.now=700},
+   coearly:function(){m.ci={t:790,d:150,odo:"152",purpose:"Product demo",note:""};S.now=800;m.dist=150},far:function(){m.dist=1500;sheet="in"},missin:function(){S.now=940},
+   late:function(){m.late=true;S.now=940},slotout:function(){coSeed();S.now=900},nocolayout:function(){S.cfg.coOn=false;seedIn();S.now=850},
+   revertin:function(){seedIn();S.now=850;S.ui.pendMenu=true},mapview:function(){},
+   editprompt:function(){seedIn();S.now=850;S.ui.pendEdit="addr"},layoutchange:function(){seedIn();S.now=850;S.ui.pendEdit="layout"},
+   perm:function(){S.perm="denied";sheet="in"},gps:function(){S.perm="gps";sheet="in"},precise:function(){S.perm="approx";sheet="in"},offline:function(){S.net=false;sheet="in"},
+   noaddr:function(){m.addrOk=false;sheet="in"},noaddr2:function(){m.addrOk=false;S.cfg.allowEmpty=true;sheet="in"},
+   checkout:function(){seedIn();S.now=850;m.dist=150;sheet="out"},missout:function(){seedIn();S.now=940;m.dist=150},
+   revert:function(){coSeed();S.now=900},revert2:function(){coSeed();S.now=940},
+   lonly:function(){target="l1";S.now=1100;sheet="in"},
+   lrev:function(){target="l4";S.now=1100},
+   tonly:function(){target="t1";sheet="in"},
+   deal:function(){target="d1";sheet="in"},
+   "push-out":function(){seedIn();m.dist=150;S.now=905;after=function(){S.now=915}},
+   "auto-in":function(){S.cfg.autoIn=true;S.cfg.ci.purpose.req=false;m.dist=900;after=function(){m.dist=240}},
+   "auto-out":function(){S.cfg.autoOut=true;S.cfg.co.obj.req=false;seedIn();m.dist=150;after=function(){m.dist=900}},
+   "auto-out2":function(){S.cfg.autoOut=true;S.cfg.co.obj.req=false;seedIn();m.dist=150;S.now=925;after=function(){S.now=935}},
+   "push-open":function(){S.now=775;after=function(){S.now=780}},
+   "push-arrive":function(){m.dist=900;after=function(){m.dist=240}}
+  };
+  X[n]();
+  if(n==="lrev"){var l=byId("l4");l.co={t:730,d:75,obj:"Yes",odo:"",note:"Shared the brochure."}}
+  log("Scenario: "+PRESETS.filter(function(p){return p[0]===n})[0][1],"info");
+  openRec(target);
+  if(n==="revert"||n==="revert2"||n==="lrev"||n==="slotout"||n==="missout"||n==="nocolayout"){S.ui.rtab="details"}
+  if(n==="revertin"){S.ui.menu=true}
+  if(n==="mapview"){S.ui.view="map";S.ui.mod="meetings";S.ui.mapSel=null}
+  if(n==="editprompt"||n==="layoutchange"){var re2=byId("m1");S.ui.edit={id:"m1",form:{addr:n==="editprompt"?"88 Mount Rd, Guindy, Chennai":re2.addr,start:re2.start,end:re2.end,owner:re2.owner||DEFOWN,layout:n==="layoutchange"?"off":"on"},prompt:null}}
+  if(after){S.ui.rtab="overview";change(after)}
+  else{if(sheet)openSheet(sheet);renderAll()}
+}
+$("#presets").addEventListener("click",function(e){var b=e.target.closest("[data-pre]");if(b)preset(b.dataset.pre)});
+
+/* Swipe a list row left (touch or mouse) to reveal its check-in action */
+(function(){
+  var scr=$("#screen"),sx=0,sy=0,id=null,el=null,dx=0,drag=false,base=0;
+  scr.addEventListener("pointerdown",function(e){
+    var w=e.target.closest(".swr");if(!w||e.target.closest(".swa"))return;
+    id=w.dataset.sw;el=w;sx=e.clientX;sy=e.clientY;dx=0;drag=false;base=w.classList.contains("open")?-96:0;
+  });
+  scr.addEventListener("pointermove",function(e){
+    if(!el)return;var mx=e.clientX-sx,my=e.clientY-sy;
+    if(!drag&&Math.abs(mx)>8&&Math.abs(mx)>Math.abs(my)){drag=true;el.classList.add("drag")}
+    if(drag){dx=Math.max(-96,Math.min(0,base+mx));el.querySelector(".rw").style.transform="translateX("+dx+"px)"}
+  });
+  var end=function(){
+    if(!el)return;
+    if(drag){S.ui.swipe=dx<-44?id:null;suppress=true;setTimeout(function(){suppress=false},50);renderPhone()}
+    el=null;drag=false;
+  };
+  scr.addEventListener("pointerup",end);scr.addEventListener("pointercancel",end);
+})();
+
+buildPanel();renderAll();
+})();
+</script>
+
+</body></html>
